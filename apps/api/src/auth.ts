@@ -1,14 +1,28 @@
 import { user } from "@mtl/db";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthEndpoint, createAuthMiddleware } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { db } from "./db.ts";
 import { env } from "./env.ts";
-import { isSignupOpen } from "./lib/system-settings.ts";
+import { isSignupFull, isSignupOpen, signupState } from "./lib/system-settings.ts";
 import { isAdminEmail } from "./middleware/admin.ts";
 
 const defaultIsSignupEnabled = async () => isSignupOpen();
+
+let signUpQueue: Promise<unknown> = Promise.resolve();
+
+/**
+ * Khi có trần tài khoản, đăng ký chạy lần lượt: bước đếm và bước tạo user không nguyên tử, chạy song song thì nhiều
+ * request cùng thấy còn suất. API chạy 1 process nên hàng đợi trong bộ nhớ là đủ. Body đọc hết TRƯỚC khi xếp hàng để
+ * client gửi chậm không giữ hàng đợi.
+ */
+async function oneSignUpAtATime(req: Request, handle: (r: Request) => Promise<Response>): Promise<Response> {
+  const buffered = new Request(req.url, { method: req.method, headers: req.headers, body: await req.arrayBuffer() });
+  const run = signUpQueue.then(() => handle(buffered));
+  signUpQueue = run.catch(() => {});
+  return run;
+}
 
 /**
  * `isSignupEnabled` đọc trạng thái đăng ký MỖI request; mặc định = env SIGNUP_ENABLED và phải đủ 2 hạn mức. `rateLimitEnabled` tách ra vì test dùng chung bộ
@@ -20,8 +34,8 @@ export const createAuth = ({
 }: {
   isSignupEnabled?: () => Promise<boolean>;
   rateLimitEnabled?: boolean;
-} = {}) =>
-  betterAuth({
+} = {}) => {
+  const instance = betterAuth({
     appName: "mtl",
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
@@ -54,6 +68,7 @@ export const createAuth = ({
     hooks: {
       // Chặn đăng ký TRƯỚC handler (không tra email → không lộ email tồn tại; phản hồi y hệt cho mọi email):
       // - đăng ký đang tắt (DB ?? env, thiếu hạn mức cũng coi là tắt);
+      // - đã đủ SIGNUP_MAX_USERS tài khoản (mã riêng để web báo đúng lý do);
       // - email thuộc ADMIN_EMAILS, kể cả khi đăng ký đang bật: chưa có tài khoản thì ai đăng ký trước sẽ thành
       //   admin; admin tạo bằng `pnpm create-user` (không qua HTTP).
       before: createAuthMiddleware(async (ctx) => {
@@ -65,8 +80,23 @@ export const createAuth = ({
             code: "EMAIL_PASSWORD_SIGN_UP_DISABLED",
           });
         }
+        if (await isSignupFull(db)) {
+          throw new APIError("BAD_REQUEST", { message: "Sign up limit reached", code: "SIGNUP_LIMIT_REACHED" });
+        }
       }),
     },
+    // `GET /api/auth/signup-status` (công khai, cùng thông tin với `/healthz.signup`): màn đăng ký hỏi trước khi vẽ form.
+    plugins: [
+      {
+        id: "signup-status",
+        endpoints: {
+          signupStatus: createAuthEndpoint("/signup-status", { method: "GET" }, async (ctx) => {
+            ctx.setHeader("cache-control", "no-store");
+            return ctx.json({ signup: await signupState(db, await isSignupEnabled()) });
+          }),
+        },
+      },
+    ],
     // Cờ khoá tài khoản: `AuthSession["user"]` phải có field này để `requireUser` kiểm. `input: false` — client không tự đặt.
     // `uiLocale`: ngôn ngữ giao diện, chỉ ghi qua `PUT /api/me/locale` (validate theo `UI_LOCALES`), không qua update-user.
     user: {
@@ -97,6 +127,13 @@ export const createAuth = ({
     session: { expiresIn: 7 * 24 * 3600, updateAge: 24 * 3600 },
     telemetry: { enabled: false },
   });
+  const handle = instance.handler;
+  instance.handler = (req: Request) =>
+    env.SIGNUP_MAX_USERS !== undefined && new URL(req.url).pathname.includes("/sign-up/email")
+      ? oneSignUpAtATime(req, handle)
+      : handle(req);
+  return instance;
+};
 
 export const auth = createAuth();
 

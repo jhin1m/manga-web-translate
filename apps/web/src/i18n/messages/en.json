@@ -1353,6 +1353,7 @@
   "routes.login.signUp": "Sign up",
   "routes.login.signupClosed": "Sign-up is not open yet.",
   "routes.login.signupFailed": "Couldn't sign up.",
+  "routes.login.signupFull": "The beta is full. If you already have an account, you can still sign in.",
   "routes.login.wrongCredentials": "Wrong email or password.",
   "series.comicKindPicker.label": "Comic type",
   "series.coverSection.badType": "Only PNG, JPG or WebP images are accepted.",
