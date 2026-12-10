@@ -354,8 +354,9 @@ for (const vp of [
       await expectFits(page);
       await railButton(page, "doc").tap();
       await expect(docPanel(page)).toBeVisible();
-      // Panel nổi đè lên canvas: canvas giữ bề ngang.
+      // Panel nổi đè lên canvas: canvas giữ bề ngang; chạm nút rail không để lại tooltip đè lên panel.
       expect(await width()).toBe(before);
+      await expect(page.locator(".cw-toolrail .cw-tip").filter({ visible: true })).toHaveCount(0);
       await expectFits(page);
       await shot(page, `tablet-${vp.name}`);
     });

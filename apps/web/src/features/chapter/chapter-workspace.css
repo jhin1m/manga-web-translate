@@ -224,9 +224,14 @@
   color: var(--c-fg-muted);
   white-space: normal;
 }
-.cw-toolbtn:hover .cw-tip,
 .cw-toolbtn:focus-visible .cw-tip {
   display: flex;
+}
+/* Màn cảm ứng giữ :hover sau khi chạm — tooltip chỉ hiện theo chuột thật, không đè lên panel vừa mở. */
+@media (hover: hover) {
+  .cw-toolbtn:hover .cw-tip {
+    display: flex;
+  }
 }
 .cw-toolrail-sep {
   flex: none;
