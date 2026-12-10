@@ -361,6 +361,10 @@ Log: `journalctl -u mtl-api -o cat` (JSON mỗi request: method, path, status, m
 
 ## 5. Modal worker
 
+Trước khi deploy: workspace Modal phải có **phương thức thanh toán** (Settings → Billing), kể cả khi còn credit tặng
+của gói Starter. Thiếu thì `modal deploy` build xong image rồi dừng ở bước tạo function với lỗi
+`Please add a payment method to use L4 GPU functions` (T4 cũng vậy). CLI chạy được không cần cài: `uvx modal …`.
+
 ```bash
 cd worker
 uv run python scripts/fetch_models.py                     # tải + kiểm sha256 theo models.lock.json
@@ -369,8 +373,14 @@ pnpm worker-token create --name modal --kind modal --out ./modal.token   # token
 modal secret create mtl-worker MTL_TOKEN="$(cat modal.token)" MTL_API_URL=https://<app> \
   MODAL_DRAIN_SECRET=<trùng .env> GEMINI_API_KEY=<…>   # key env chỉ còn là dự phòng khi Cài đặt chưa có nhà cung cấp AI
 rm modal.token
-modal deploy modal_app.py                                 # URL app `mtl-drain` → MODAL_DRAIN_URL=<url>/drain
+# Giới hạn đọc từ env lúc deploy → đặt đúng giá trị như .env của API (không đặt = mặc định 2 / 60 / 3600).
+MODAL_MAX_CONTAINERS=2 MODAL_SCALEDOWN_S=60 MODAL_MAX_LIFETIME_S=3600 modal deploy modal_app.py
+# In URL app `mtl-drain` dạng https://<workspace>--mtl-drain.<region>.modal.run → MODAL_DRAIN_URL=<url>/drain
+curl -s -o /dev/null -w '%{http_code}\n' -X POST <url>/drain -d '{}'   # phải là 401 (chưa ký); 422 = image cũ, deploy lại
 ```
+
+`modal secret create --from-dotenv` cần `python-dotenv` trong môi trường của CLI (`uvx modal` không có); muốn khỏi
+để token trên argv thì dùng `--from-json <file 600>` rồi xoá file.
 
 - `drain` (GPU L4, `MODAL_GPU=T4` để thử rẻ hơn): onnxruntime-gpu + CUDA/cuDNN qua pip, `MTL_ORT_STRICT=1` (thiếu
   CUDA → worker dừng, không âm thầm chạy CPU — kiểm log lần deploy đầu), weights từ Volume,
@@ -378,13 +388,12 @@ modal deploy modal_app.py                                 # URL app `mtl-drain` 
   `POST /worker/v1/sessions/end {dispatch_id, lifetime_s, busy_s}` → ledger `gpu_idle_seconds = lifetime − busy +
   MODAL_SCALEDOWN_S` (đuôi rỗi sau khi function trả về; `user_id` null = chi phí nền tảng, 1 dòng/dispatch). Bị kill không kịp báo → `mtl-jobs` ước lượng = `MODAL_SCALEDOWN_S` sau
   `MAX_LIFETIME + SCALEDOWN`.
-- Endpoint `/drain` kiểm HMAC-SHA256 body `{dispatch_id, ts}` (`x-mtl-signature`), ts lệch > 5' → 401;
-  hợp lệ → `drain.spawn()` trả 202. **Chấp nhận cho MVP (controller chốt 20/10/2026):** request hợp lệ bị gửi lại
+- Endpoint `/drain` (ASGI thuần `mtl_worker/drain_web.py`, image không cần FastAPI) kiểm HMAC-SHA256 body
+  `{dispatch_id, ts}` (`x-mtl-signature`), ts lệch > 5' → 401; hợp lệ → `drain.spawn()` trả 202. **Chấp nhận cho MVP (controller chốt 20/10/2026):** request hợp lệ bị gửi lại
   trong cửa sổ 5' sinh thêm container (cùng dispatch_id), luôn trong giới hạn `max_containers`; container thừa thấy
   hàng đợi rỗng sẽ thoát sau 20s. Chống phát lại triệt để (Modal Dict lưu dispatch_id đã nhận) để sau MVP.
 - Dispatcher (5s) phục vụ job của mọi người dùng: dispatch đầu khi có job đủ điều kiện và không có
   dispatch mở (khi token Mac thấy trong 60s qua, chỉ tính job đã chờ > `MAC_GRACE_S` = 60s); thêm 1 khi job cũ > 60s, **không còn dispatch pending** và active < max; pending > 120s không claim →
-  dispatch mở; thêm 1 khi job cũ > 60s, **không còn dispatch pending** và active < max; pending > 120s không claim →
   `no_claim` + backoff 1'→2'→4'→8'→15' + cảnh báo; container thoát mà không chạy job nào → cũng backoff (tránh vòng
   container rỗng); phiên có việc → hết backoff. Hết ngân sách → không dispatch.
 - Worker Mac: token `kind=mac` (file 600 hoặc Keychain, xem [job-queue-worker.md](./job-queue-worker.md)). Worker chung
