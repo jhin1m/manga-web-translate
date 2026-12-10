@@ -40,6 +40,8 @@ export const E2E_ENV = {
   SECRETS_KEY: "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk=",
   // Mở đăng ký cho signup.spec (bật thì bắt buộc 2 hạn mức; đặt cao để không chặn job của worker giả).
   SIGNUP_ENABLED: "true",
+  // Không giới hạn số tài khoản (spec đủ suất tự giả lập bằng page.route), dù `.env` dev có đặt trần.
+  SIGNUP_MAX_USERS: "",
   GLOBAL_DAILY_USD: "1000",
   USER_DAILY_USD: "1000",
 };

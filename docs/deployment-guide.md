@@ -163,8 +163,8 @@ dữ liệu gắn `user_id`. Release này không có đường lên mượt từ
 4. **Env** (`/srv/mtl/shared/.env`): `SIGNUP_ENABLED=false` (**bắt buộc ở production tới Phase 8**; bật mà thiếu
    `GLOBAL_DAILY_USD`/`USER_DAILY_USD` thì API không khởi động); đặt `USER_DAILY_USD`; xoá `SMTP_URL` / `MAIL_FROM`
    (mailer đã xoá, không còn email mời).
-5. **Smoke**: (a) healthz 200; (b) đăng ký đúng với trạng thái thật trong `GET /healthz` (`signup: "open" | "closed"`,
-   = bật + đủ 2 hạn mức hiệu lực): `closed` → đăng ký bị từ chối trước khi tra email (HTTP 400,
+5. **Smoke**: (a) healthz 200; (b) đăng ký đúng với trạng thái thật trong `GET /healthz` (`signup: "open" | "closed" | "full"`;
+   `open` = bật + đủ 2 hạn mức hiệu lực, `full` = đã đủ `SIGNUP_MAX_USERS` → đăng ký trả 400 `SIGNUP_LIMIT_REACHED`): `closed` → đăng ký bị từ chối trước khi tra email (HTTP 400,
    `code: EMAIL_PASSWORD_SIGN_UP_DISABLED`, cả email mới lẫn đã tồn tại); `open` → gửi mật khẩu cố ý quá ngắn, mong
    `PASSWORD_TOO_SHORT` (400) và **không tạo user**, kèm dòng log cảnh báo "đăng ký công khai đang mở (chưa xác thực
    email)":

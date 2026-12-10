@@ -10,6 +10,8 @@ export default defineConfig({
       DATABASE_URL: testDatabaseUrl("api"),
       FILES_DIR: TEST_FILES_DIR,
       SIGNUP_ENABLED: "false",
+      // Trần đăng ký ghim rỗng: `.env` của máy dev có đặt trần thì các test đăng ký cũ không bị đỏ theo.
+      SIGNUP_MAX_USERS: "",
       USER_DAILY_USD: "",
       // Ngân sách toàn hệ thống cũng cố định rỗng: usage dồn qua các file test trong cùng DB sẽ vượt ngưỡng
       // của `.env` (CI chép `.env.example` → GLOBAL_DAILY_USD=10) → kill-switch chặn mọi lượt claim.
