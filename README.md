@@ -117,3 +117,12 @@ The documents below are written in Vietnamese.
 | [typeset-layout-contract.md](./docs/typeset-layout-contract.md) | Konva ↔ render.py text layout contract |
 | [design-guidelines.md](./docs/design-guidelines.md) | UI principles and i18n |
 | [project-roadmap.md](./docs/project-roadmap.md) | Remaining work, known limitations |
+
+## License
+
+[GNU AGPL-3.0](./LICENSE) (`AGPL-3.0-only`). You may use, modify and self-host this project. If you run a modified
+version as a network service for other people, you must offer those users the source code of your version.
+
+Parts of the worker are adapted from [manga-image-translator](https://github.com/zyddnys/manga-image-translator) and
+[comic-text-detector](https://github.com/dmMaze/comic-text-detector) (GPL-3.0); each copied file names its source at
+the top. The bundled fonts in `worker/fonts` keep their own licenses.

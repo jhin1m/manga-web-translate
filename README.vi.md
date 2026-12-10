@@ -104,3 +104,12 @@ Quy ước (schema, migration down, test cô lập dữ liệu theo user): [deve
 | [typeset-layout-contract.md](./docs/typeset-layout-contract.md) | Hợp đồng layout chữ Konva ↔ render.py |
 | [design-guidelines.md](./docs/design-guidelines.md) | Nguyên tắc UI |
 | [project-roadmap.md](./docs/project-roadmap.md) | Việc còn lại, giới hạn đã biết |
+
+## Giấy phép
+
+[GNU AGPL-3.0](./LICENSE) (`AGPL-3.0-only`). Bạn được dùng, sửa và tự host dự án này. Nếu chạy một bản đã sửa thành
+dịch vụ qua mạng cho người khác dùng, bạn phải cung cấp mã nguồn bản đó cho những người dùng ấy.
+
+Một phần worker chuyển thể từ [manga-image-translator](https://github.com/zyddnys/manga-image-translator) và
+[comic-text-detector](https://github.com/dmMaze/comic-text-detector) (GPL-3.0); mỗi file chép lại đều ghi nguồn ở
+đầu file. Các font đóng gói trong `worker/fonts` giữ license riêng của chúng.

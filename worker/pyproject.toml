@@ -3,6 +3,7 @@ name = "mtl-pipeline"
 version = "0.1.0"
 description = "Pipeline 2 giai đoạn dịch manhwa KO → VI: detect, mask chữ, inpaint, OCR/dịch qua LLM, typeset"
 requires-python = ">=3.12,<3.13"
+license = "AGPL-3.0-only"
 dependencies = [
     "onnxruntime>=1.20",
     "numpy>=2.0",
