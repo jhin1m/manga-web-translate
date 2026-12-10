@@ -33,10 +33,10 @@ Hợp đồng đã chốt với user (11/12/2026). Chưa deploy thật lên VPS/
 
 | # | Phase | Nhánh / worktree | Phụ thuộc | Status |
 |---|-------|------------------|-----------|--------|
-| 1 | Trần đăng ký + responsive màn đăng nhập | `feat/signup-cap` | — | Pending |
-| 2 | Responsive các màn ngoài editor (trừ màn đăng nhập) | `feat/responsive-app` | — (đợt 2, khi phase 1 xong) | Pending |
-| 3 | Responsive editor + màn chương | `feat/responsive-editor` | — | Pending |
-| 4 | Modal thật + cost-report | `feat/modal-cost-report` | — | Pending |
+| 1 | Trần đăng ký + responsive màn đăng nhập | `feat/signup-cap` | — | Completed (gộp 7dd3cf4) |
+| 2 | Responsive các màn ngoài editor (trừ màn đăng nhập) | `feat/responsive-app` | — (đợt 2, khi phase 1 xong) | In progress |
+| 3 | Responsive editor + màn chương | `feat/responsive-editor` | — | In progress |
+| 4 | Modal thật + cost-report | `feat/modal-cost-report` | — | In progress |
 | 5 | Runbook beta (repo private) | repo private | phase 1, 4 | Pending |
 | 6 | Review độc lập + merge | main | 1–5 | Pending |
 
