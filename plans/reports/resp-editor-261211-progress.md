@@ -1,4 +1,4 @@
-# resp-editor — tiến độ (11/12/2026 01:05)
+# resp-editor — tiến độ (cập nhật 11/12/2026 01:40)
 
 Nhánh `feat/responsive-editor`. Phase: `plans/261211-0042-beta-prep-responsive-modal/phase-03-responsive-editor.md`.
 
@@ -18,28 +18,16 @@ Nhánh `feat/responsive-editor`. Phase: `plans/261211-0042-beta-prep-responsive-
 - `page-rail.tsx` / `source-rail.tsx`: `scrollIntoView` thêm `inline: "nearest"`.
 - i18n: `chapter.toolRail.undo`, `chapter.toolRail.redo`, `chapter.moreMenu.moreExportReady` (vi + en).
 
+## Xong thêm
+
+- 3d9fecf: CSS điện thoại / tablet (`chapter-workspace.css`, `run-control.css`, `export-panel.css`) + cảm ứng canvas
+  (chụm, kéo nền, `onTouchStart` chọn khối, tay nắm 20px khi cảm ứng).
+- dc33251: `apps/web/e2e/chapter-editor.mobile.spec.ts` (3 test xanh: điện thoại + tablet dọc / ngang) + ảnh chụp ở
+  `plans/261211-0042-beta-prep-responsive-modal/screenshots/` (đã soát bằng mắt).
+- `docs/editor.md` mục "Điện thoại và tablet (cảm ứng)" (chưa commit lúc ghi).
+
 ## Còn lại
 
-1. CSS (chưa viết): cuối `chapter-workspace.css` — `.cw` dùng `inset: var(--cw-vv-top,0px) 0 var(--cw-kb,0px)`,
-   pager `left: calc(50% + var(--cw-cover, var(--cw-overlay-w)) / 2)`; `@media (max-width: 1199px)` ẩn tên series
-   (sr-only), chip ngôn ngữ chỉ icon, ẩn `.cw-run-model-name`; tablet: lưới 3 cột, mọi `.cw-panel` vào `main` đè canvas
-   (Văn bản rộng `min(480px,100%)`); điện thoại: lưới 1 cột `top/band/main/panel/thumbs/tools`, rail thành thanh đáy
-   (nhãn `.cw-tip strong` dưới icon), panel = tấm trượt (max-height `calc(var(--cw-vh,100dvh)*.5)`, Văn bản .62, bo
-   góc, animation), `.cw[data-sheet] .cw-thumbs` và `.cw[data-kb]` thanh đáy/dải trang ẩn, dải trang ngang (thumb
-   40×56), `.cw-doctabs` cuộn ngang, `.cw-tool-form` 1 cột, menu ⋯ mục cao 44px, chấm `[data-attention]`.
-   `run-control.css`: điện thoại `.cw-run-pop` fixed left/right 8px top 56px, nhãn nút Chạy cắt "…".
-   `export-panel.css`: điện thoại `.exp-menu` left/right 8px, width auto.
-2. Cảm ứng trên canvas (`ChapterCanvas.tsx`, `TextBoxNode.tsx`, `TextLayer.tsx`): chụm 2 ngón zoom + kéo, 1 ngón kéo nền
-   ở công cụ Chọn (chạm không di = bỏ chọn), ngón thứ 2 huỷ nét/khung đang vẽ và dừng kéo khối; `onTouchStart` chọn khối;
-   Transformer `anchorSize` 20 + `rotateAnchorOffset` lớn khi `(pointer: coarse)`; (tuỳ) zoom để chữ ≥ 16px khi sửa trên
-   điện thoại.
-3. Spec `apps/web/e2e/chapter-editor.mobile.spec.ts` (CDP `Input.dispatchTouchEvent` cho kéo/chụm; chương nháp tạo qua
-   API không commit → bấm "Dịch chương" → worker giả; Chữ kéo khung tạo khối → chạm chọn → chạm đúp sửa → kéo → đổi cỡ
-   → từng nút thanh đáy → ⋯ › Xuất; kiểm `scrollWidth ≤ innerWidth` mỗi bước; test tablet 820×1180 và 1024×768) + chụp
-   ảnh vào `plans/261211-0042-beta-prep-responsive-modal/screenshots/` khi đặt `E2E_SHOTS`.
-4. Chạy e2e desktop màn chương/editor (danh sách ở mục Done 2), unit web, typecheck web, biome.
-5. `docs/editor.md` mục responsive; báo cáo cuối `plans/reports/resp-editor-261211-<HHMM>-*.md` + 3 dòng Status.
-
-## Theo mục Done của phase
-
-1. Spec mobile: chưa có. 2. E2E desktop: chưa chạy. 3. Unit/typecheck/biome: xanh ở 9451b51. 4. Ảnh chụp: chưa.
+1. E2E desktop màn chương/editor (đang chạy, log `/private/tmp/claude-501/s/957944506423/scratchpad/desktop-e2e.log`).
+2. Unit web đầy đủ (`pnpm --filter @mtl/web test`, qua khoá), typecheck web, biome.
+3. Báo cáo cuối + 3 dòng Status.
