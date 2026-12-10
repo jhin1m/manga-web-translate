@@ -150,3 +150,14 @@
   width: 100%;
   min-height: 40px;
 }
+
+/* Điện thoại: mở từ ⋯ → menu rộng theo màn. */
+@media (max-width: 767px) {
+  .exp-menu {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-width: none;
+    max-height: calc(var(--cw-vh, 100dvh) - 64px);
+  }
+}

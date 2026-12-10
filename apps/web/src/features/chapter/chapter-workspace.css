@@ -6,7 +6,8 @@
 .cw {
   --cw-overlay-w: 272px;
   position: fixed;
-  inset: 0;
+  /* Bàn phím ảo mở: co về đúng phần cửa sổ còn thấy (visible-viewport.ts đặt biến; bình thường = 0). */
+  inset: var(--cw-vv-top, 0px) 0 var(--cw-kb, 0px);
   display: grid;
   grid-template-columns: 48px auto minmax(0, 1fr) 72px;
   grid-template-rows: 52px auto minmax(0, 1fr);
@@ -740,7 +741,7 @@
   font-size: var(--fs-xs);
 }
 .cw[data-cover] .cw-pager {
-  left: calc(50% + var(--cw-overlay-w) / 2);
+  left: calc(50% + var(--cw-cover, var(--cw-overlay-w)) / 2);
 }
 .cw-pager > span {
   padding: 0 6px;
@@ -1352,4 +1353,299 @@ label.cw-field-head {
 .cw-proofread-diff ins::before {
   content: "→ ";
   color: var(--c-accent-hover);
+}
+
+/* ---- Màn nhỏ (docs/editor.md › Điện thoại và tablet). Desktop ≥ 1200px giữ nguyên bố cục ở trên. ---- */
+
+/* Tablet + điện thoại: thanh trên gọn — tên series chỉ còn cho trình đọc màn hình (title giữ tên đầy đủ), chip ngôn
+   ngữ chỉ icon (tên ở aria-label), nút model của cụm Chạy chỉ icon. */
+@media (max-width: 1199px) {
+  .cw-top {
+    gap: var(--sp-2);
+    padding: 0 var(--sp-3);
+  }
+  .cw-back {
+    min-height: 40px;
+    padding: 0 4px;
+  }
+  .cw-back-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .cw-lang-chip {
+    gap: 0;
+    padding: 6px;
+    font-size: 0;
+  }
+  .cw-run-model-name {
+    display: none;
+  }
+}
+
+/* Tablet: giữ rail trái + cột trang; mọi panel nổi đè mép trái canvas (canvas không bị panel 560px bóp hẹp). */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .cw {
+    grid-template-columns: 48px minmax(0, 1fr) 72px;
+    grid-template-areas:
+      "top top top"
+      "band band band"
+      "tools main thumbs";
+  }
+  .cw-panel,
+  .cw-panel[data-wide] {
+    grid-area: main;
+    justify-self: start;
+    position: relative;
+    z-index: 10;
+    max-width: 100%;
+    box-shadow: 2px 0 8px rgb(0 0 0 / 0.1);
+  }
+  .cw-panel[data-wide] {
+    width: min(480px, 100%);
+  }
+}
+
+/* Điện thoại: thanh trên · canvas · tấm trượt (panel) · dải trang ngang · thanh công cụ đáy. */
+@media (max-width: 767px) {
+  .cw {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 52px auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "top" "band" "main" "panel" "thumbs" "tools";
+  }
+  .cw-top {
+    gap: 6px;
+    padding: 0 var(--sp-2);
+  }
+  .cw-title {
+    font-size: var(--fs-md);
+  }
+  .cw-meta-toggle {
+    max-width: 28vw;
+  }
+  /* Ngôn ngữ đổi ở cụm Chạy › Ngôn ngữ. */
+  .cw-lang-chip {
+    display: none;
+  }
+  .cw-band {
+    padding: 4px var(--sp-2);
+  }
+  /* Chương xong: chấm nhấn trên ⋯ (trong menu có Xuất). */
+  .cw-more {
+    position: relative;
+  }
+  .cw-more[data-attention]::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--c-accent);
+  }
+
+  /* Rail → thanh công cụ đáy: icon + tên ngắn dưới icon (không có rê chuột để hiện tooltip). */
+  .cw-toolrail {
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: stretch;
+    gap: 0;
+    padding: 2px 4px calc(2px + env(safe-area-inset-bottom, 0px));
+    border-right: 0;
+    border-top: 1px solid var(--c-line);
+  }
+  .cw-toolbtn {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 72px;
+    width: auto;
+    height: 52px;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .cw-toolbtn .cw-tip,
+  .cw-toolbtn:hover .cw-tip,
+  .cw-toolbtn:focus-visible .cw-tip {
+    display: block;
+    position: static;
+    transform: none;
+    width: auto;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font-size: 10.5px;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cw-toolbtn .cw-tip strong {
+    font-weight: 500;
+  }
+  .cw-toolbtn .cw-tip kbd,
+  .cw-toolbtn .cw-tip em {
+    display: none;
+  }
+  .cw-toolrail-sep {
+    width: 1px;
+    height: auto;
+    margin: 10px 2px;
+  }
+
+  /* Panel → tấm trượt từ dưới lên, nằm giữa canvas và thanh đáy: canvas thấp đi chứ không bị che. */
+  .cw-panel,
+  .cw-panel[data-overlay],
+  .cw-panel[data-wide] {
+    grid-area: panel;
+    justify-self: stretch;
+    position: relative;
+    z-index: 15;
+    width: auto;
+    max-width: none;
+    max-height: calc(var(--cw-vh, 100dvh) * 0.5);
+    border-right: 0;
+    border-top: 1px solid var(--c-line-strong);
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -4px 12px rgb(0 0 0 / 0.12);
+    transition: transform 0.18s ease-out;
+    animation: cw-sheet-in 0.18s ease-out;
+  }
+  .cw-panel[data-wide] {
+    height: calc(var(--cw-vh, 100dvh) * 0.62);
+    max-height: none;
+  }
+  .cw-panel-grip {
+    flex: none;
+    height: 16px;
+    display: grid;
+    place-items: center;
+    touch-action: none;
+    cursor: grab;
+  }
+  .cw-panel-grip::before {
+    content: "";
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--c-line-strong);
+  }
+  .cw-panel[data-sheet] .cw-panel-head {
+    height: 40px;
+    touch-action: none;
+  }
+  .cw-panel-head .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .cw[data-kb] .cw-panel {
+    max-height: calc(var(--cw-vh, 100dvh) * 0.6);
+  }
+  .cw-doctabs {
+    overflow-x: auto;
+  }
+  .cw-tool-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Ô nhập ≥ 16px: Safari iOS không tự phóng to trang khi focus. */
+  .cw-panel input,
+  .cw-panel textarea,
+  .cw-panel select {
+    font-size: 16px;
+  }
+
+  /* Cột trang → dải ảnh nhỏ cuộn ngang. */
+  .cw-thumbs {
+    flex-direction: row;
+    border-left: 0;
+    border-top: 1px solid var(--c-line);
+  }
+  .cw-thumbs-head {
+    border-bottom: 0;
+    border-right: 1px solid var(--c-surface-2);
+  }
+  .cw-thumbs-sel {
+    justify-content: center;
+    max-width: 112px;
+    border-bottom: 0;
+    border-right: 1px solid var(--c-surface-2);
+  }
+  .cw-thumbs-list {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: var(--sp-3);
+    padding: 7px var(--sp-3);
+  }
+  .cw-thumb {
+    width: 40px;
+    height: 56px;
+  }
+  .cw-thumb-flag {
+    left: calc(50% - 18px);
+  }
+  .cw-thumb-act {
+    right: calc(50% - 20px);
+  }
+  .cw-thumb-item[data-drop]::before {
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    height: auto;
+    left: auto;
+    right: auto;
+  }
+  .cw-thumb-item[data-drop="before"]::before {
+    left: calc(var(--sp-3) / -2 - 1.5px);
+  }
+  .cw-thumb-item[data-drop="after"]::before {
+    right: calc(var(--sp-3) / -2 - 1.5px);
+  }
+
+  /* Bàn phím mở / tấm trượt mở: nhường chỗ cho phần đang sửa. */
+  .cw[data-sheet] .cw-thumbs,
+  .cw[data-kb] .cw-thumbs,
+  .cw[data-kb] .cw-toolrail {
+    display: none;
+  }
+  .cw-toasts {
+    top: 8px;
+  }
+  .cw-toolbar {
+    top: 6px;
+    white-space: normal;
+  }
+  .cw-pager {
+    bottom: 8px;
+  }
+  .cw[data-cover] .cw-pager {
+    left: 50%;
+  }
+  .cw-pager .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .cw-zoom-btn {
+    min-height: 40px;
+  }
+  .cw-ctx-menu > button {
+    min-height: 44px;
+  }
+}
+
+@keyframes cw-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cw-panel {
+    transition: none;
+    animation: none;
+  }
 }
