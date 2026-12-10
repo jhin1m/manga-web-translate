@@ -157,6 +157,13 @@ test("phone: translate, select, edit, move and resize a block by touch, use ever
   await expect(translate).toBeEnabled({ timeout: 30_000 });
   await expectFits(page);
   await shot(page, "phone-01-draft");
+  // Chương nháp: nút Cắt mép trên thanh đáy mở tấm trượt Cắt mép, thu bằng ×.
+  await page.getByRole("navigation", { name: "Công cụ" }).getByRole("button", { name: "Cắt mép", exact: true }).tap();
+  const trim = page.getByRole("complementary", { name: "Cắt mép" });
+  await expect(trim).toBeVisible();
+  await expectFits(page);
+  await trim.getByRole("button", { name: "Thu panel" }).tap();
+  await expect(trim).toBeHidden();
 
   // Chạy dịch từ thanh trên (cụm Chạy vẫn ở thanh trên điện thoại).
   await translate.tap();

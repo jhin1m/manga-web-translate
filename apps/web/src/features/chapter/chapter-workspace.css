@@ -1454,7 +1454,7 @@ label.cw-field-head {
     justify-content: space-around;
     align-items: stretch;
     gap: 0;
-    padding: 2px 4px calc(2px + env(safe-area-inset-bottom, 0px));
+    padding: 2px 0 calc(2px + env(safe-area-inset-bottom, 0px));
     border-right: 0;
     border-top: 1px solid var(--c-line);
   }
@@ -1482,6 +1482,8 @@ label.cw-field-head {
     color: inherit;
     font-size: 10.5px;
     line-height: 1.2;
+    letter-spacing: -0.2px;
+    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -1495,7 +1497,7 @@ label.cw-field-head {
   .cw-toolrail-sep {
     width: 1px;
     height: auto;
-    margin: 10px 2px;
+    margin: 10px 0;
   }
 
   /* Panel → tấm trượt từ dưới lên, nằm giữa canvas và thanh đáy: canvas thấp đi chứ không bị che. */
