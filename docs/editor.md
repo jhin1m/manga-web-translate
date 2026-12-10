@@ -42,14 +42,23 @@ Thay vào đó khoá theo **trang**:
 Tab khác đang giữ khoá → băng cảnh báo + "Thử lại", chỉ báo cạnh chip đổi thành "Chỉ xem", editor chỉ xem. Đang giữ khoá
 bình thường không có băng và không có chỉ báo (chỉ hiện "Đang lưu…" / "Chưa lưu" / "Lỗi lưu" khi cần; chữ "Bạn đang giữ khoá chương · Đã lưu" dành cho trình đọc màn hình).
 
-## Dịch chương: nút chính, chọn trang, tiến độ
+## Dịch chương: cụm Chạy, chọn trang, tiến độ
 
-Nút chính ở thanh trên (`primary-action.ts`) theo trạng thái chương: Tải ảnh → **"Dịch chương"** → "Huỷ" (khi đang chạy)
-→ "Xuất". "Dịch chương" ở chương nháp = commit (`target: "translated"`) → cắt trang → xoá chữ + OCR → chuỗi lô dịch, chạy nối
-một mạch, không cần bấm lần hai. Menu ⋯ của nút có **"Chỉ xoá chữ + OCR (soát trước)"** (commit `target: "prepared"`): dừng ở
-"Chờ dịch" để soát mask / OCR rồi bấm "Dịch chương" (chương `prepared`) — lựa chọn này không nhớ theo series. Chương
-`partial_failed` → "Chạy lại N trang" (N = số trang lỗi; "Xuất" và "Dịch lại cả chương" vào menu ⋯); đã xong → "Xuất" (+ "Dịch lại
-cả chương (không OCR lại)" trong ⋯ — chỉ dịch trên chữ đã quét, giữ chỉnh sửa tay; OCR lại = "Quét lại trang" ở menu trang); đang chạy → nút chính "Huỷ" (+ vạch tiến độ 2px ở đáy thanh trên). Gọi dịch (dịch lại, dịch N trang, chạy lại trang lỗi) khi chương còn lượt đang chạy → 409 `translate_running` (thông báo "Đang có lượt
+Cụm Chạy ở thanh trên (`run-options.ts` + `run-control.tsx`, kiểu Koharu): `[🤖 model ▾][▶ Chạy]`. Nút `▾` mở popover 4
+dòng: **Phạm vi** (cả chương / trang đang mở / các trang đang chọn; mặc định = trang đang chọn nếu có), **Bước** (4 bước
+Phát hiện chữ · Đọc chữ · Xoá chữ · Dịch kèm ✓/○/✕/⟳ và `xong/tổng` theo phạm vi; bước 1–3 chạy chung job `page.prepare`),
+**Model** (chỉ xem model từng bước AI, đổi ở Cài đặt → Pipeline; không phải admin → "Auto") và **Ngôn ngữ** (form ngôn ngữ
+của series). **Chạy tiếp** (mặc định) chỉ chạy bước chưa xong hoặc lỗi: chương nháp = commit (`target: "translated"`; bỏ
+tick Dịch = "Chỉ xoá chữ + OCR", `target: "prepared"`, dừng ở "Chờ dịch" để soát) → cắt trang → xoá chữ + OCR → chuỗi lô
+dịch, nối một mạch; cả chương có trang lỗi → "Chạy lại N trang lỗi" (`retry-failed`); chương `prepared` → "Dịch N trang"
+(`translate-prepared`); còn trang đã OCR chưa dịch → "Dịch N trang còn thiếu" (`translate` + `page_ids`); mọi bước xong →
+nút tắt, tooltip chỉ sang Làm lại. Trang / trang chọn lỗi bước 1–3 phải chạy bằng phạm vi Cả chương (không có API riêng
+từng trang). **Làm lại bước đã xong**: "Dịch lại" (dịch trên chữ đã quét, giữ chỉnh sửa tay) hoặc "Quét lại từ đầu"
+(`rescan`; bỏ qua trang đã tẩy chữ tay — cờ `manual_cleanup` của API tiến độ). Lựa chọn không nhớ: về mặc định khi trạng
+thái chương đổi hoặc bắt đầu / bỏ chọn trang. **Xuất** là nút riêng: nút chính (màu nhấn) khi chương xong — nút Chạy lùi
+thành nút phụ để khỏi lỡ tay dịch lại; nút phụ khi còn trang lỗi. Chưa chạy được thì thay cụm Chạy bằng nút của
+`primary-action.ts`: Tải ảnh, Cắt lại trang (lỗi lúc cắt trang), đang chạy → "Huỷ" (+ vạch tiến độ 2px ở đáy thanh trên).
+Menu ⋯ chỉ còn Hoạt động + Phím tắt; Chia đôi nằm trong `▾` cạnh nút Gốc. Gọi dịch (dịch lại, dịch N trang, chạy lại trang lỗi) khi chương còn lượt đang chạy → 409 `translate_running` (thông báo "Đang có lượt
 dịch — chờ lượt này xong hoặc huỷ rồi thử lại.").
 
 **Chọn trang để dịch riêng** (`page-selection.ts`, cột thumbnail): ⌘-click (macOS) / Ctrl-click (nơi khác) bật/tắt 1
@@ -367,8 +376,7 @@ mở → tắt phím màn chương (Esc đóng drawer; menu Xuất cũng đóng 
 scrim xám, Esc/scrim/Đóng = đóng, focus vào drawer khi mở, trả về nút đã mở khi đóng.
 
 - **Xuất chương** (`features/chapter/export-menu.tsx` + `export-panel.tsx`): phạm vi cả chương. Popover `role="dialog"`
-  "Xuất chương" không chặn thao tác (không có lớp phủ), căn mép phải theo nút đã mở (nút Xuất; hoặc nút ⋯ khi "Xuất" nằm
-  trong menu ⋯ vì chương có trang lỗi — cùng nội dung), cao tối đa tới đáy cửa sổ và cuộn trong menu. Đóng bằng Esc / bấm ra ngoài
+  "Xuất chương" không chặn thao tác (không có lớp phủ), căn mép phải theo nút Xuất, cao tối đa tới đáy cửa sổ và cuộn trong menu. Đóng bằng Esc / bấm ra ngoài
   (bấm lại nút mở = đóng) / Tab ra khỏi menu, trả focus về nút. Từ trên xuống: 1 dòng
   "N chỗ cần xem" (`<details>`: mở ra là các câu hậu quả trong file, xem [export-and-batch-edit.md](./export-and-batch-edit.md#menu-xuất-chương),
   + "Xem N chỗ này" mở tab Bản dịch lọc "Chỉ khối cần xem") → nút **"Tải chương (.zip|.cbz)"** (tiến độ ngay tại nút, xong

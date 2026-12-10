@@ -68,7 +68,7 @@ Khung 1280×800, không chọn gì: canvas rộng 1160px (1280 − rail 48 − c
 
 | Vùng | Nội dung |
 |---|---|
-| Thanh trên 52px | ‹ series (tên dài cắt "…", `title` đủ tên) · "Ch.N" bấm được (popover: đổi series, số chương + Lưu) · **chip ngôn ngữ** "🌐 Hàn → Việt" (viền + icon, bấm → popover riêng ngôn ngữ gốc / Dịch sang + Lưu) · **chip trạng thái** (nút: có trang cần xem → nhảy tới trang đó, không thì mở Hoạt động; chip nói cả lượt xuất đang chạy) · chỉ báo khoá/lưu **chỉ khi đang lưu / chưa lưu / lỗi / chỉ xem** · Hoàn tác / Làm lại (icon) · **Gốc** (bật/tắt, `aria-pressed`) · menu **⋯** (Chia đôi gốc / dịch, Xuất khi chương có trang lỗi, Dịch lại cả chương (không OCR lại; tooltip chỉ sang Quét lại trang), Hoạt động kèm số việc đang chạy, Phím tắt) · nút chính. Đang chạy: nút chính là **Huỷ** + vạch tiến độ 2px ở đáy thanh. Chương có trang lỗi: nút chính "Chạy lại N trang". Không còn chữ "Export": luôn "Xuất" |
+| Thanh trên 52px | ‹ series (tên dài cắt "…", `title` đủ tên) · "Ch.N" bấm được (popover: đổi series, số chương + Lưu) · **chip ngôn ngữ** "🌐 Hàn → Việt" (viền + icon, bấm → popover riêng ngôn ngữ gốc / Dịch sang + Lưu) · **chip trạng thái** (nút: có trang cần xem → nhảy tới trang đó, không thì mở Hoạt động; chip nói cả lượt xuất đang chạy) · chỉ báo khoá/lưu **chỉ khi đang lưu / chưa lưu / lỗi / chỉ xem** · **Gốc ▾** (bật/tắt `aria-pressed`; `▾` = Chia đôi gốc / dịch) · Hoàn tác / Làm lại (icon) · menu **⋯** (Hoạt động kèm số việc đang chạy, Phím tắt) · **cụm Chạy** `[🤖 model ▾][▶ Chạy]` · **Xuất** (nút riêng). Đang chạy: cụm Chạy thành **Huỷ** + vạch tiến độ 2px ở đáy thanh. Chương có trang lỗi: nút Chạy "Chạy lại N trang lỗi". Không còn chữ "Export": luôn "Xuất" |
 | Rail công cụ trái 48px | 5 nút chỉ icon 20px (nút 40×40): Chọn (V) · Chữ (T) · Tẩy chữ (B; Tẩy nét E là chế độ của Tẩy chữ, không có nút riêng) · Quét chữ (R) · ── · Văn bản. Tên + phím ở tooltip (rê chuột **và** focus bàn phím) + `aria-label`; nút đang mở panel của nó / công cụ có thanh phụ đang dùng: nền `--c-accent-weak` + `aria-pressed`; công cụ đang chọn mà panel thu: chỉ icon màu nhấn (`aria-current`). Nếu dùng thật thấy khó đoán icon → bật nhãn 11px, rail 64px |
 | Panel khối 272px | Đóng mặc định, **đè lên mép trái canvas** (canvas không đổi bề ngang), tự mở khi chọn khối hoặc khi có nội dung phải xử lý (AI có bản mới, xung đột khi lưu), đóng khi bỏ chọn nếu hết nội dung. Rail Chọn chỉ mở khi có khối đang chọn hoặc có nội dung; thu panel khi còn nội dung → băng cảnh báo có nút Xem. Đầu panel "Khối i/N" + 3 icon (Dịch lại · Nhân đôi · Xoá); thân: Gốc, Dịch, cảnh báo ngắn "Tràn 12px", Font + Cỡ, nhóm "Kiểu chữ" thu gọn (Loại chữ, Tự khớp, nâng cao, Áp kiểu). Khối bị panel che thì canvas tự cuộn lộ ra. Không nhớ theo trình duyệt |
 | Thanh phụ trên canvas | **Chữ** / **Tẩy chữ** (Tô ↔ Tẩy nét, cỡ bút, Bỏ nét, Xoá chữ vùng tô) / **Quét chữ** (Xoá chữ gốc; đang quét: n vùng + Huỷ) không có panel riêng: 1 dòng nổi giữa mép trên canvas |
@@ -93,20 +93,20 @@ Khung 1280×800, không chọn gì: canvas rộng 1160px (1280 − rail 48 − c
 - **Thông báo kết quả** (dịch lại, áp kiểu, lỗi thao tác): nổi trên canvas, không đẩy bố cục; info tự ẩn sau 6s.
   "Dịch chương" / "Chỉ xoá chữ + OCR" thành công không báo thêm (chip đã đổi); có ảnh bị loại → giữ thông báo tới khi
   chương xử lý xong.
-- **Menu nổi** (`context-menu.tsx`, dùng chung cho chuột phải thumbnail, nút ⋯ của trang và "⋯" thanh trên): `role="menu"`,
+- **Menu nổi** (`context-menu.tsx`, dùng chung cho chuột phải thumbnail, nút ⋯ của trang, "⋯" và "Gốc ▾" thanh trên): `role="menu"`,
   ↑/↓, Esc trả focus về nút mở; mục bật/tắt là `menuitemcheckbox`.
 - **Menu Xuất** (`export-menu.tsx` + `export-panel.tsx`): popover `role="dialog"` ngay dưới nút Xuất (căn mép phải theo
-  nút; mở từ mục Xuất trong ⋯ thì căn theo nút ⋯), không có lớp phủ — editor phía sau vẫn thấy. Đóng bằng Esc / bấm ra
+  nút), không có lớp phủ — editor phía sau vẫn thấy. Đóng bằng Esc / bấm ra
   ngoài / bấm lại nút, trả focus về nút. Cao tối đa tới đáy cửa sổ, nội dung dài cuộn trong menu. Từ trên xuống: 1 dòng
   "N chỗ cần xem" (bấm mở hậu quả + "Xem N chỗ này") → nút **Tải chương (.zip|.cbz)** (tiến độ ngay tại nút) →
   "Tuỳ chọn" thu gọn kèm tóm tắt → "Lần trước · … + Tải lại" (hết hạn: nói rõ và nút Tải xuất lượt mới).
 
-- **Nút chính** (1 nút, theo trạng thái chương, `primary-action.ts`): Tải ảnh → **Dịch chương** (= commit:
-  ghép + cắt trang, xoá chữ, OCR rồi dịch + chèn chữ theo chuỗi lô, nối một mạch; khoá tới khi upload xong, không bao giờ
-  tự chạy). Menu "⋯" của nút có "Chỉ xoá chữ + OCR (soát trước)": dừng ở "Chờ dịch" (soát ảnh sạch, sửa mask) rồi bấm "Dịch
-  chương" tiếp; lựa chọn này không nhớ theo series. Trong lúc chạy nút chính là **Huỷ**, tiến độ ở chip ("Đang cắt trang", "Xoá chữ +
-  OCR x/N", "Đang dịch · x/y trang · lô k/n") → Xuất. Chương có trang lỗi: nút chính "Chạy lại N trang", "Xuất" và
-  "Dịch lại cả chương" nằm trong menu "⋯"; Xuất mở cùng menu dưới nút ⋯.
+- **Cụm Chạy** `[🤖 model ▾][▶ Chạy]` (`run-control.tsx`, kiểu Koharu): popover Phạm vi / Bước / Model / Ngôn ngữ, mỗi
+  dòng mở màn con có `‹ Quay lại`; Esc lùi màn con rồi mới đóng. Nhãn nút Chạy nói đúng việc sẽ làm ("Dịch chương", "Chỉ
+  xoá chữ + OCR", "Chạy lại N trang lỗi", "Dịch N trang còn thiếu", "Dịch lại chương", "Quét lại N trang"); tổ hợp không
+  hợp lệ thì tắt kèm tooltip nói lý do. Không bao giờ tự chạy. Trong lúc chạy cụm Chạy thành **Huỷ**, tiến độ ở chip
+  ("Đang cắt trang", "Xoá chữ + OCR x/N", "Đang dịch · x/y trang · lô k/n"). **Xuất** là nút riêng: màu nhấn khi chương
+  xong (nút Chạy lùi thành nút phụ), nút phụ khi còn trang lỗi. Chi tiết: [editor.md](./editor.md).
 - **Drawer phải 420px** (`app/drawer.tsx`): Hoạt động (upload + job chương + lượt xuất, kèm "Chi tiết kỹ thuật" của lỗi) và
   Phím tắt. Cùng component có biến thể `modal` (hộp giữa màn) cho Glossary / Cài đặt dịch / Tạo series mới. Không dùng modal
   cho thao tác chính của màn chương. Chi tiết: [editor.md](./editor.md).
@@ -172,7 +172,7 @@ Khung 1280×800, không chọn gì: canvas rộng 1160px (1280 − rail 48 − c
   quen (ZIP, CSV, glossary, SFX). Bản English dùng thuật ngữ scanlation: clean (xoá chữ), Script (panel Văn bản),
   Proofread (hiệu đính), slice (cắt trang), band (dải); công cụ Tẩy chữ là **Clean** với hai chế độ Brush / Eraser.
 - Trạng thái page nói rõ giai đoạn: "GĐ1 · xoá chữ + OCR", "GĐ2 · đang dịch".
-- Hành động có hậu quả nói rõ phạm vi: "Chạy lại trang lỗi", "Dịch lại cả chương (chỉnh sửa tay được giữ nguyên)".
+- Hành động có hậu quả nói rõ phạm vi: "Chạy lại trang lỗi", "Dịch lại chương" (mô tả: giữ chỗ sửa tay), "Quét lại từ đầu" (mô tả: bỏ qua N trang đã tẩy tay).
 
 ## i18n (chữ giao diện theo ngôn ngữ)
 

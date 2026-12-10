@@ -1,7 +1,7 @@
 # Xuất chương + sửa hàng loạt (find/replace, áp glossary)
 
 Trên UI (màn chương, xem [editor.md](./editor.md)): **Xuất** là menu dưới nút Xuất (`features/chapter/export-menu.tsx`; mở
-bằng nút chính "Xuất", mục "Xuất" trong menu ⋯ khi chương có trang lỗi, hoặc `?drawer=export`; chi tiết ở [Menu Xuất chương](#menu-xuất-chương); tải qua 302 bên dưới). **Tìm / Thay** và **Áp glossary** là 2 tab
+bằng nút Xuất riêng trên thanh trên — màu nhấn khi chương xong, nút phụ khi còn trang lỗi — hoặc `?drawer=export`; chi tiết ở [Menu Xuất chương](#menu-xuất-chương); tải qua 302 bên dưới). **Tìm / Thay** và **Áp glossary** là 2 tab
 của panel **Văn bản** trên rail công cụ (tab "Tìm / Thay" | "Glossary", panel rộng 560px; Ctrl/Cmd+F mở thẳng "Tìm /
 Thay"), không có hộp thoại modal; chỉ dùng được khi chương đã dịch xong. Trước khi gọi `apply` UI lưu hết sửa chưa lưu (`beforeWrite`). Apply / hoàn tác
 chỉ chạy khi chương không đang cắt trang / xử lý (409 `chapter_busy`).

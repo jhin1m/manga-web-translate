@@ -60,7 +60,7 @@ lô; null = không có lượt), `run_started_at`, `run_total` (số trang của
 lượt, chưa xong; giữ `true` cả lúc đang trong lô, xoá khi lô của nó complete/fail) — migration 0020. Commit không gửi
 `target` → manga (`ingest_mode=pages`) tự dịch, strip dừng ở `prepared` (chờ duyệt cắt trang rồi bấm Dịch); manga mà
 hết hạn mức → vẫn xoá chữ + OCR rồi dừng `prepared`. `target: "translated"` gửi tường minh + hết hạn mức → 402. Web gửi
-`prepared` cho "Chỉ xoá chữ + OCR (soát trước)", `translated` cho "Dịch chương".
+`prepared` cho "Chỉ xoá chữ + OCR" (cụm Chạy, bỏ tick Dịch), `translated` cho "Dịch chương".
 
 **`advanceTranslateChain`** (`apps/api/src/jobs/translate-chain.ts`) chạy dưới khoá dòng chapter, idempotent (đã có job
 dịch active → không làm gì; gọi lặp / đồng thời vẫn ra đúng 1 job). Gọi ở complete/fail của `page.prepare` và
