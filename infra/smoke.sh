@@ -16,7 +16,10 @@ done
 log "healthz 200"
 # Trạng thái đăng ký hiệu lực lấy từ /healthz (kể cả khi 503 vì runner chưa lên — lúc này healthz đã 200 nên có).
 signup=$($CURL -s -m 5 "$BASE/healthz" | sed -n 's/.*"signup":"\([a-z]*\)".*/\1/p') || die "không đọc được /healthz"
-[ "$signup" = open ] || [ "$signup" = closed ] || die "/healthz thiếu trường signup (open|closed): '$signup'"
+case $signup in
+  open | closed | full) ;;
+  *) die "/healthz thiếu trường signup (open|closed|full): '$signup'" ;;
+esac
 # Thứ tự validate của better-auth: cờ đăng ký → email → mật khẩu → độ dài tối thiểu → tra email / tạo user. Mật khẩu
 # "x" nên đăng ký mở cũng dừng ở PASSWORD_TOO_SHORT, trước khi tạo user.
 email="smoke-$(date +%s)-$RANDOM@invalid.example"
@@ -30,6 +33,10 @@ if [ "$signup" = closed ]; then
   [ "$code" = 400 ] && grep -q EMAIL_PASSWORD_SIGN_UP_DISABLED <<<"$body" ||
     die "đăng ký đang tắt nhưng trả HTTP $code (cần 400 EMAIL_PASSWORD_SIGN_UP_DISABLED): $body"
   log "đăng ký công khai bị chặn → 400"
+elif [ "$signup" = full ]; then
+  [ "$code" = 400 ] && grep -q SIGNUP_LIMIT_REACHED <<<"$body" ||
+    die "đăng ký đã đủ suất nhưng trả HTTP $code (cần 400 SIGNUP_LIMIT_REACHED): $body"
+  log "đăng ký công khai đã đủ suất (SIGNUP_MAX_USERS) → 400"
 else
   [ "$code" = 400 ] && grep -q PASSWORD_TOO_SHORT <<<"$body" ||
     die "đăng ký đang mở nhưng trả HTTP $code (cần 400 PASSWORD_TOO_SHORT): $body"

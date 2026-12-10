@@ -8,7 +8,7 @@ import { notDisabledOwnerSql } from "../billing/user-quota.ts";
 import { db } from "../db.ts";
 import { oldestQueuedAgeS } from "../jobs/dispatcher.ts";
 import { bucketReachable } from "../storage.ts";
-import { isSignupOpen } from "./system-settings.ts";
+import { type SignupState, signupState } from "./system-settings.ts";
 
 /** 3 nhịp reaper (30s) — runner chết/treo lâu hơn coi là hỏng. */
 export const RUNNER_STALE_S = 90;
@@ -19,8 +19,11 @@ export type Health = {
   storage: boolean;
   runner: boolean;
   oldest_queued_age_s: number | null;
-  /** Đăng ký công khai đang mở thật sự (bật + đủ hạn mức, theo env). smoke.sh kiểm theo giá trị này. */
-  signup: "open" | "closed";
+  /**
+   * Đăng ký công khai: `open`, `closed` (tắt hoặc thiếu hạn mức) hay `full` (đủ SIGNUP_MAX_USERS). Không đếm được tài
+   * khoản (DB lỗi) → `closed`. smoke.sh kiểm theo giá trị này.
+   */
+  signup: SignupState;
 };
 
 async function check<T>(fn: () => Promise<T>): Promise<T | null> {
@@ -56,6 +59,6 @@ export async function checkHealth(): Promise<Health> {
     storage,
     runner,
     oldest_queued_age_s: age === null ? null : Math.round(age),
-    signup: isSignupOpen() ? "open" : "closed",
+    signup: (await check(() => signupState(db))) ?? "closed",
   };
 }

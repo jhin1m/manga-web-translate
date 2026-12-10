@@ -1,7 +1,8 @@
-import { type DbLike, systemSettings } from "@mtl/db";
+import { type DbLike, systemSettings, user } from "@mtl/db";
 import { type AiSlots, type PipelineSettings, resolvePipelineSettings } from "@mtl/shared";
-import { eq, sql } from "drizzle-orm";
+import { count, eq, notInArray, sql } from "drizzle-orm";
 import { env } from "../env.ts";
+import { normalizeEmail } from "../middleware/admin.ts";
 
 const ID = 1;
 
@@ -92,6 +93,26 @@ export function effectiveLimits(): EffectiveLimits {
 
 /** Đăng ký công khai đang mở thật sự: bật + đủ 2 hạn mức (fail-closed). */
 export const isSignupOpen = (): boolean => effectiveLimits().signupOpen;
+
+/** Đã đủ `SIGNUP_MAX_USERS` tài khoản (không tính email thuộc ADMIN_EMAILS). Không đặt trần = không bao giờ đủ. */
+export async function isSignupFull(t: DbLike): Promise<boolean> {
+  const max = env.SIGNUP_MAX_USERS;
+  if (max === undefined) return false;
+  const admins = env.ADMIN_EMAILS.map(normalizeEmail);
+  const [row] = await t
+    .select({ n: count() })
+    .from(user)
+    .where(admins.length > 0 ? notInArray(sql`lower(trim(${user.email}))`, admins) : undefined);
+  return (row?.n ?? 0) >= max;
+}
+
+export type SignupState = "open" | "closed" | "full";
+
+/** Trạng thái đăng ký công khai: tắt (`closed`) được xét trước, rồi mới tới đủ suất (`full`). */
+export async function signupState(t: DbLike, enabled: boolean = isSignupOpen()): Promise<SignupState> {
+  if (!enabled) return "closed";
+  return (await isSignupFull(t)) ? "full" : "open";
+}
 
 /** Hạn mức user dạng tham số SQL (`null` = không giới hạn). Dựng mỗi lần gọi để đổi env lúc chạy (test) có hiệu lực. */
 export const userDailyLimitSql = () => sql`${env.USER_DAILY_USD ?? null}::numeric`;
