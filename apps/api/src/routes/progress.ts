@@ -8,7 +8,7 @@ import { ACTIVE_JOB_STATUSES } from "@mtl/shared";
 import { and, eq, gt, inArray, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { chapterQueueView } from "../jobs/queue-state.ts";
-import { planBatches, regionCount } from "../jobs/translate-chain.ts";
+import { hasManualCleanup, planBatches, regionCount } from "../jobs/translate-chain.ts";
 import type { AppEnv } from "../middleware/user.ts";
 import { jobView } from "./jobs.ts";
 
@@ -109,6 +109,8 @@ progressRoutes.get("/chapters/:chapterId/progress", async (c) => {
           run_batch: runBatch.get(p.id) ?? null,
           // Đã qua xoá chữ + OCR — đúng điều kiện server nhận trang vào lượt dịch (không phụ thuộc job còn trả về).
           ocr_ready: !!p.ocrResult && !!p.prepareInputRev,
+          // Đã tẩy chữ tay trên ảnh — `rescan` từ chối trang này (409 page_has_manual_cleanup).
+          manual_cleanup: hasManualCleanup(p),
           ai_update_available: st?.aiUpdateAvailable ?? false,
           version: st?.version ?? 0,
           job: j ? jobView({ ...j, result: null }) : null,

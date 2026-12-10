@@ -1,8 +1,8 @@
 /**
  * Thanh trên màn chương: chip trạng thái là nút (nhảy tới trang cần xem kế tiếp qua luồng đổi trang thường — lưu
- * trước, vòng lại từ đầu — hoặc mở Hoạt động), Hoạt động luôn mở được từ menu ⋯, đang chạy chỉ có một nút Huỷ + vạch
- * 2px, có trang lỗi thì nút chính "Chạy lại N trang" và "Xuất" nằm trong menu ⋯, không còn chữ "Export", thanh trên
- * không quá 8 mục ở 1280. Tiến độ chương giả bằng cách sửa phản hồi /progress (worker giả không tạo được trang lỗi).
+ * trước, vòng lại từ đầu — hoặc mở Hoạt động), menu ⋯ chỉ còn Hoạt động + Phím tắt, đang chạy chỉ có một nút Huỷ + vạch
+ * 2px, có trang lỗi thì nút Chạy "Chạy lại N trang lỗi" và Xuất là nút phụ riêng, không còn chữ "Export", chương xong thì
+ * Xuất là nút chính và popover cụm Chạy hiện 4 bước + Dịch lại / Quét lại; thanh trên không quá 12 mục ở 1280. Tiến độ chương giả bằng cách sửa phản hồi /progress (worker giả không tạo được trang lỗi).
  */
 import { expect, type Page, test } from "@playwright/test";
 import { apiReadyChapter, login, openPanel, pageThumb, state } from "./helpers.ts";
@@ -128,7 +128,7 @@ test("status area is a live region that stays in the DOM and is silent when ther
   await expect(top(page).locator(".cw-edit")).toHaveCount(0);
 });
 
-test("failed pages: primary re-runs N pages, Xuất moves into the menu, no 'Export' wording, ≤ 8 items", async ({
+test("failed pages: Chạy re-runs N pages, Xuất is a secondary button, no 'Export' wording, ≤ 12 items", async ({
   page,
 }) => {
   await login(page);
@@ -142,9 +142,13 @@ test("failed pages: primary re-runs N pages, Xuất moves into the menu, no 'Exp
   await page.goto(`/s/${state.seriesId}/c/${chapterId}`);
 
   await expect(chipButton(page)).toContainText("Lỗi 2 trang");
-  await expect(top(page).getByRole("button", { name: "Chạy lại 2 trang", exact: true })).toBeVisible();
-  await expect(top(page).getByRole("button", { name: "Xuất", exact: true })).toHaveCount(0);
-  expect(await controls(page).count()).toBeLessThanOrEqual(9);
+  const run = top(page).getByRole("button", { name: "Chạy lại 2 trang lỗi", exact: true });
+  await expect(run).toBeEnabled();
+  await expect(run).toHaveClass(/btn-primary/);
+  const exportBtn = top(page).getByRole("button", { name: "Xuất", exact: true });
+  await expect(exportBtn).toBeVisible();
+  await expect(exportBtn).not.toHaveClass(/btn-primary/);
+  expect(await controls(page).count()).toBeLessThanOrEqual(12);
 
   // Trang lỗi: cờ "×" ở góc thumbnail có tên truy cập + tooltip nói rõ lỗi (không chỉ viền đỏ); trang xong không có cờ.
   await expect(pageThumb(page, 2)).toHaveAccessibleName(/^Trang 2 · Lỗi/);
@@ -154,11 +158,13 @@ test("failed pages: primary re-runs N pages, Xuất moves into the menu, no 'Exp
   await expect(flag).toHaveAttribute("title", /^Lỗi/);
   await expect(page.locator(".cw-thumb-item").nth(0).locator(".cw-thumb-flag")).toHaveCount(0);
 
+  // Menu ⋯ chỉ còn Hoạt động + Phím tắt.
   await page.getByRole("button", { name: "Thêm thao tác" }).click();
   const menu = page.getByRole("menu", { name: "Thêm thao tác" });
-  await expect(menu.getByRole("menuitem", { name: "Xuất", exact: true })).toBeVisible();
+  await expect(menu.getByRole("menuitem")).toHaveText([/^Hoạt động/, /^Phím tắt/]);
+  await page.keyboard.press("Escape");
   await expectNoExportWord(page);
-  await menu.getByRole("menuitem", { name: "Xuất", exact: true }).click();
+  await exportBtn.click();
   await expect(page.getByRole("dialog", { name: "Xuất chương" })).toBeVisible();
   await expectNoExportWord(page);
 });
@@ -184,7 +190,9 @@ test("running: a single Huỷ button and a 2px progress bar", async ({ page }) =
   const width = await bar.evaluate((el) => el.getBoundingClientRect().width);
   const total = await top(page).evaluate((el) => el.getBoundingClientRect().width);
   expect(width / total).toBeCloseTo(0.25, 1);
-  expect(await controls(page).count()).toBeLessThanOrEqual(9);
+  // Đang chạy: không có cụm Chạy (nút Chạy thành Huỷ).
+  await expect(top(page).getByRole("button", { name: /^Tuỳ chọn chạy/ })).toHaveCount(0);
+  expect(await controls(page).count()).toBeLessThanOrEqual(12);
 });
 
 test("done: Xuất is the primary button and the lang chip opens its own language popover", async ({ page }) => {
@@ -197,7 +205,7 @@ test("done: Xuất is the primary button and the lang chip opens its own languag
   const title = top(page).getByRole("heading").getByRole("button");
   await expect(title).toHaveText(new RegExp(`^Ch\\.${chapterNumber(6)}`));
   await expect(title).toHaveAccessibleName(new RegExp(`^Chương ${chapterNumber(6)}`));
-  expect(await controls(page).count()).toBeLessThanOrEqual(9);
+  expect(await controls(page).count()).toBeLessThanOrEqual(12);
 
   // Tên chương chỉ đổi series / số chương; ngôn ngữ ở chip riêng.
   await title.click();
@@ -222,4 +230,50 @@ test("done: Xuất is the primary button and the lang chip opens its own languag
   await dlg.getByLabel("Dịch sang").selectOption("vi");
   await dlg.getByRole("button", { name: "Lưu", exact: true }).click();
   await expect(dlg).toBeHidden();
+});
+
+test("done: Chạy is secondary and off until a redo step is picked; the popover shows 4 steps per scope", async ({
+  page,
+}) => {
+  await login(page);
+  const chapterId = await apiReadyChapter(page, chapterNumber(7), { pagesPerSource: 2 });
+  await page.goto(`/s/${state.seriesId}/c/${chapterId}`);
+
+  await expect(top(page).getByRole("button", { name: "Xuất", exact: true })).toHaveClass(/btn-primary/);
+  const run = top(page).getByRole("button", { name: "Chạy", exact: true });
+  await expect(run).toBeDisabled();
+  await expect(run).not.toHaveClass(/btn-primary/);
+  await expect(run).toHaveAttribute("title", "Mọi bước đã xong — chọn Làm lại để chạy lại");
+
+  const trigger = top(page).getByRole("button", { name: /^Tuỳ chọn chạy/ });
+  await trigger.click();
+  const pop = page.getByRole("dialog", { name: "Tuỳ chọn chạy" });
+  await expect(pop.getByRole("button", { name: /^Phạm vi/ })).toBeFocused();
+  await expect(pop.getByRole("button", { name: /^Phạm vi/ })).toContainText("Cả chương");
+  await expect(pop.getByRole("button", { name: /^Bước/ })).toContainText("Chạy tiếp");
+
+  // Màn Bước: 4 bước đều xong trên cả chương; chọn Dịch lại → nút Chạy = "Dịch lại chương".
+  await pop.getByRole("button", { name: /^Bước/ }).click();
+  await expect(pop.locator(".cw-run-badge[data-state=done]")).toHaveCount(4);
+  await expect(pop.locator(".cw-run-badge").first()).toContainText("2/2");
+  await pop.getByRole("button", { name: /^Dịch lại/ }).click();
+  await expect(pop).toContainText("Chạy = Dịch lại chương");
+  await expect(top(page).getByRole("button", { name: "Dịch lại chương", exact: true })).toBeEnabled();
+  // Esc lùi về màn chính rồi mới đóng, focus trả về nút mở.
+  await page.keyboard.press("Escape");
+  await expect(pop.getByRole("button", { name: /^Bước/ })).toContainText("Dịch lại");
+  await pop.getByRole("button", { name: /^Phạm vi/ }).click();
+  await pop.getByRole("button", { name: /^Trang 1/ }).click();
+  await expect(top(page).getByRole("button", { name: "Dịch lại 1 trang", exact: true })).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await expect(pop).toBeHidden();
+  await expect(trigger).toBeFocused();
+
+  // Chia đôi nằm trong menu ▾ của nút Gốc.
+  await top(page).getByRole("button", { name: "Tuỳ chọn xem" }).click();
+  await expect(page.getByRole("menuitemcheckbox", { name: "Chia đôi gốc / dịch" })).toHaveAttribute(
+    "aria-checked",
+    "false",
+  );
+  await page.keyboard.press("Escape");
 });

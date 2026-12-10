@@ -168,3 +168,14 @@ export const PlusIcon = (p: P) => (
     <path d="M6 12h12" />
   </Icon>
 );
+export const PlayIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M7 4.5v15l12-7.5z" />
+  </Icon>
+);
+export const RobotIcon = (p: P) => (
+  <Icon {...p}>
+    <rect x="4" y="8" width="16" height="11" rx="2" />
+    <path d="M12 4v4M9 13h.01M15 13h.01M2 13v3M22 13v3" />
+  </Icon>
+);

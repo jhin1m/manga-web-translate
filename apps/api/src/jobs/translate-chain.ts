@@ -95,6 +95,11 @@ const inStep1 = (p: ChainRow) => p.status === "pending" || p.status === "prepari
 /** Đủ điều kiện vào lô: đã có OCR và không đang chạy lại Bước 1. */
 const isPrepared = (p: ChainRow) => hasOcr(p) && !inStep1(p);
 const step1Failed = (p: ChainRow) => p.status === "failed" && !hasOcr(p);
+/**
+ * Trang đã tẩy / xoá chữ tay trên ảnh (reinpaint chỉ đổi clean): quét lại sẽ dựng ảnh sạch từ gốc và làm mất phần đó.
+ * Progress trả cờ này (`manual_cleanup`) để UI bỏ qua trang đó trước khi gọi `rescan`.
+ */
+export const hasManualCleanup = (p: { cleanRev: number | null; maskRev: number | null }) => p.cleanRev !== p.maskRev;
 
 /** Trang hiện (không ẩn) đang chờ trong lượt, theo thứ tự đọc — chỉ đọc OCR của chúng (advance chạy dưới khoá chương). */
 function queuedPages(tx: DbLike, chapterId: string): Promise<ChainRow[]> {
@@ -320,9 +325,7 @@ export async function rescanPages(tx: DbLike, userId: string, chapterId: string,
   if (rows.some((p) => p.skipped)) throw apiError(409, "page_skipped.rescan");
   if (rows.some(inStep1)) throw apiError(409, "page_busy.rescan");
   if (rows.some((p) => !hasOcr(p))) throw apiError(409, "page_not_prepared.rescan");
-  if (rows.some((p) => p.cleanRev !== p.maskRev)) {
-    throw apiError(409, "page_has_manual_cleanup");
-  }
+  if (rows.some(hasManualCleanup)) throw apiError(409, "page_has_manual_cleanup");
   const s = await seriesOf(tx, ch);
   const pipeline = await systemPipeline(tx);
   const created: Job[] = [];

@@ -15,6 +15,7 @@ const page = (n: number, over: Partial<ProgressPage> = {}): ProgressPage => ({
   translate_queued: false,
   run_batch: null,
   ocr_ready: true,
+  manual_cleanup: false,
   ai_update_available: false,
   version: 1,
   job: null,

@@ -58,6 +58,8 @@ export type ProgressPage = {
   run_batch: number | null;
   /** Đã xoá chữ + OCR xong — server chỉ nhận trang có cờ này vào lượt dịch. */
   ocr_ready: boolean;
+  /** Đã tẩy chữ tay trên ảnh — `rescan` từ chối trang này (quét lại sẽ mất phần tẩy tay). */
+  manual_cleanup: boolean;
   ai_update_available: boolean;
   version: number;
   job: JobView | null;

@@ -1,8 +1,8 @@
 /**
  * Luồng chính: thả ZIP 10 trang ở home → mở thẳng màn chương (series duy nhất, số chương từ tên ZIP) trong khi ảnh
  * còn đang upload; cột thumbnail hiện 10 ảnh gốc ngay, bấm ảnh → xem lớn → upload xong xoá 1 ảnh qua menu chuột phải
- * (hoàn tác được), xoá lại bằng nút góc thumbnail → menu ⋯ "Chỉ xoá chữ + OCR" → worker giả → dừng ở "Chờ dịch" →
- * Ctrl/Shift-click chọn 3 trang → "Dịch 3 trang" chỉ dịch 3 trang đó → "Dịch chương" dịch nốt → 9 trang "Xong".
+ * (hoàn tác được), xoá lại bằng nút góc thumbnail → cụm Chạy, Bước bỏ tick Dịch = "Chỉ xoá chữ + OCR" → worker giả → dừng ở
+ * "Chờ dịch" → Ctrl/Shift-click chọn 3 trang → "Dịch 3 trang" chỉ dịch 3 trang đó → "Dịch 6 trang" dịch nốt → 9 trang "Xong".
  * Thêm: drawer
  * Hoạt động ở home khi đang upload; màn series (3 ảnh lẻ = 1 chương nháp số kế tiếp) + đổi số chương / series trên thanh trên +
  * glossary thêm từ trong modal; ảnh credit "Luôn bỏ ở series này" tự bỏ ở chương sau; file lỗi → dòng xác nhận cũ báo lỗi. Test đầu đăng nhập bằng form `/login` (các spec khác
@@ -82,7 +82,7 @@ test("drop a 10-page ZIP on home, open the chapter while uploading, prepare it, 
   hold = false;
   for (const r of held.splice(0)) await r.continue();
 
-  // Upload xong → menu ⋯ "Chỉ xoá chữ + OCR" → dừng ở "Chờ dịch" để soát trước.
+  // Upload xong → "Chỉ xoá chữ + OCR" (cụm Chạy, bỏ tick Dịch) → dừng ở "Chờ dịch" để soát trước.
   const step1 = page.getByRole("button", { name: "Dịch chương", exact: true });
   await expect(step1).toBeEnabled({ timeout: 30_000 });
   // Đổi thứ tự (nhận diện ảnh qua URL ký sau khi tải lại, vì ảnh local là blob): "Xuống 1" trên ảnh 2 → thành ảnh 3 và
@@ -127,8 +127,16 @@ test("drop a 10-page ZIP on home, open the chapter while uploading, prepare it, 
   await sources.getByRole("button", { name: "Xoá ảnh 2", exact: true }).click();
   await expect(thumb2).toHaveAccessibleName("Ảnh 2 · Đã xoá");
   await expect(sources.getByRole("button", { name: "Khôi phục ảnh 2", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Thêm thao tác" }).click();
-  await page.getByRole("menuitem", { name: "Chỉ xoá chữ + OCR (soát trước)" }).click();
+  // Cụm Chạy → Bước → bỏ tick Dịch → nút Chạy thành "Chỉ xoá chữ + OCR".
+  await page.getByRole("button", { name: "Tuỳ chọn chạy" }).click();
+  const runPop = page.getByRole("dialog", { name: "Tuỳ chọn chạy" });
+  await runPop.getByRole("button", { name: /^Bước/ }).click();
+  await runPop.getByRole("checkbox").uncheck();
+  await expect(runPop).toContainText("Chạy = Chỉ xoá chữ + OCR");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(runPop).toBeHidden();
+  await page.getByRole("button", { name: "Chỉ xoá chữ + OCR", exact: true }).click();
 
   let ready = false;
   const worker = runFakeWorker(state.token, () => ready, 60_000);
@@ -146,8 +154,8 @@ test("drop a 10-page ZIP on home, open the chapter while uploading, prepare it, 
   for (const n of [2, 3, 4]) await expect(thumb(n)).toHaveAccessibleName(`Trang ${n} · Xong`);
   await expect(rail.getByRole("button", { name: /· Chờ dịch$/ })).toHaveCount(6);
   await expect(chip).toHaveText("Chờ dịch");
-  // "Dịch chương" dịch nốt các trang còn chờ.
-  await step1.click();
+  // Chạy tiếp ở chương chờ dịch: dịch nốt 6 trang còn chờ.
+  await page.locator("header.cw-top").getByRole("button", { name: "Dịch 6 trang", exact: true }).click();
   await expect(chip).toHaveText(/^Chờ duyệt/, { timeout: 30_000 });
   ready = true;
   await worker;

@@ -3,7 +3,7 @@
  * nối lưu rồi đóng tab giữa chừng → mở lại đề nghị khôi phục từ IndexedDB → khôi phục → lưu lên server. Thêm:
  * nhiều trang (pager canvas, cột thumbnail ↔ `?page=`) và chính sách khoá (đang dịch không giữ khoá → AI ghi được
  * bản dịch), panel Bản dịch cả chương (click dòng ↔ trang active, sửa tại chỗ, Enter sang dòng sau xuyên trang, cờ
- * tràn khung + lọc "Chỉ khối cần xem"), nút Xem gốc + Chia đôi trong menu ⋯ + giữ O, rail công cụ,
+ * tràn khung + lọc "Chỉ khối cần xem"), nút Xem gốc + Chia đôi trong menu ▾ của nút Gốc + giữ O, rail công cụ,
  * panel khối (Dịch lại, Nhân đôi, Xoá), drawer Hoạt động khi chương đang dịch. Chương tạo qua API + worker giả.
  */
 import { expect, type Page, test } from "@playwright/test";
@@ -144,8 +144,8 @@ test("edit translation → autosave → reload keeps it; crash mid-edit → rest
     await expect(original).toHaveAttribute("aria-pressed", pressed);
     await page.waitForTimeout(150);
   }
-  // Nút Xem gốc bật/tắt; Chia đôi trong menu ⋯ (mục bật/tắt); đang Chia đôi bấm Xem gốc → Gốc.
-  const more = page.getByRole("button", { name: "Thêm thao tác", exact: true });
+  // Nút Xem gốc bật/tắt; Chia đôi trong menu ▾ cạnh nút Gốc (mục bật/tắt); đang Chia đôi bấm Xem gốc → Gốc.
+  const more = page.getByRole("button", { name: "Tuỳ chọn xem", exact: true });
   const splitItem = page.getByRole("menuitemcheckbox", { name: "Chia đôi gốc / dịch" });
   const toggleSplit = async (on: boolean) => {
     await more.click();
@@ -164,7 +164,7 @@ test("edit translation → autosave → reload keeps it; crash mid-edit → rest
   await expect(original).toHaveAttribute("aria-pressed", "true");
   await toggleSplit(true);
   await expect(original).toHaveAttribute("aria-pressed", "false");
-  // Esc đóng menu ⋯, focus về nút ⋯.
+  // Esc đóng menu ▾, focus về nút ▾.
   await more.click();
   await expect(splitItem).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");

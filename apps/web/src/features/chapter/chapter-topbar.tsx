@@ -1,9 +1,10 @@
 /**
- * Thanh trên màn chương (tối đa 9 mục): ‹ series, "Ch.12" (bấm → đổi series / số chương) + chip ngôn ngữ (bấm → đổi ngôn ngữ), chip trạng thái
+ * Thanh trên màn chương (tối đa 12 mục): ‹ series, "Ch.12" (bấm → đổi series / số chương) + chip ngôn ngữ (bấm → đổi ngôn ngữ), chip trạng thái
  * chương (nút: có trang cần xem → nhảy tới trang đó, không thì mở Hoạt động; chỗ duy nhất nói chương đang ở đâu),
- * chỉ báo sửa/lưu (chỉ hiện khi đang lưu / lỗi / chưa lưu / chỉ xem) · Gốc (trang có bản dịch) · Hoàn tác / Làm lại · menu ⋯ (Chia đôi,
- * Xuất, Dịch lại cả chương, Hoạt động, Phím tắt) · nút chính theo trạng thái (primary-action.ts; đang chạy = Huỷ,
- * "Xuất" mở menu ngay dưới nút). Thanh 2px ở đáy cho tiến độ chương đang chạy.
+ * chỉ báo sửa/lưu (chỉ hiện khi đang lưu / lỗi / chưa lưu / chỉ xem) · Gốc ▾ (trang có bản dịch; ▾ = Chia đôi) · Hoàn tác /
+ * Làm lại · menu ⋯ (Hoạt động, Phím tắt) · cụm Chạy `[🤖 model ▾][▶ Chạy]` (run-control.tsx) hoặc nút thay thế khi chưa
+ * chạy được (primary-action.ts: Tải ảnh / Huỷ / Cắt lại trang) · Xuất (nút riêng, mở menu ngay dưới nút). Thanh 2px ở
+ * đáy cho tiến độ chương đang chạy.
  * Dưới nó là băng cảnh báo — chỉ hiện khi người dùng phải biết/làm gì (khoá bị giữ/mất/lỗi, khôi phục, lỗi lưu, chờ AI).
  */
 import { Link } from "@tanstack/react-router";
@@ -20,6 +21,8 @@ import type { ChapterDetail } from "./api.ts";
 import { ChapterMetaPopover } from "./chapter-meta-popover.tsx";
 import { MoreMenu, OriginalToggle } from "./more-menu.tsx";
 import type { ChapterCommand, PrimaryAction } from "./primary-action.ts";
+import { RunControl } from "./run-control.tsx";
+import type { RunInput, RunOptions, RunRequest, RunScope } from "./run-options.ts";
 import type { Chip, Tone } from "./status.ts";
 import { RedoIcon, UndoIcon } from "./tool-icons.tsx";
 
@@ -57,6 +60,13 @@ export function ChapterTopbar(props: {
   progress: number | null | undefined;
   access: EditAccess;
   primary: PrimaryAction | null;
+  /** Cụm Chạy (null = chưa chạy được, `primary` lo). */
+  run: { options: RunOptions; input: RunInput } | null;
+  /** Lý do tắt nút Chạy (chỉ xem vì khoá, đang tải…). */
+  runOff?: string;
+  onRun(req: RunRequest, scope: RunScope): void;
+  /** Nút Xuất riêng: `primary` = màu nhấn (chương xong), null = ẩn. */
+  exportButton: "primary" | "secondary" | null;
   pending: boolean;
   /** `opener` = nút vừa bấm (menu Xuất căn theo nút đó và trả focus về nó). */
   onCommand(cmd: ChapterCommand, opener?: HTMLElement): void;
@@ -133,14 +143,18 @@ export function ChapterTopbar(props: {
       {/* Gốc đứng đầu cụm phải: nút ẩn/hiện theo trang không làm các nút khác nhảy chỗ. */}
       <OriginalToggle />
       <UndoRedo onUndo={props.onUndo} onRedo={props.onRedo} />
-      <MoreMenu
-        commands={primary?.menu ?? []}
-        pending={props.pending}
-        onCommand={props.onCommand}
-        onActivity={props.onActivity}
-        activityCount={props.activityCount}
-        onHelp={props.onHelp}
-      />
+      <MoreMenu onActivity={props.onActivity} activityCount={props.activityCount} onHelp={props.onHelp} />
+      {props.run && (
+        <RunControl
+          options={props.run.options}
+          input={props.run.input}
+          series={props.series}
+          pending={props.pending}
+          off={props.runOff}
+          emphasis={props.exportButton === "primary" ? "secondary" : "primary"}
+          onRun={props.onRun}
+        />
+      )}
       {primary &&
         (primary.command === "upload" ? (
           <FilePickButton className="btn-primary" onFiles={props.onUploadFiles}>
@@ -157,6 +171,16 @@ export function ChapterTopbar(props: {
             {primary.label}
           </button>
         ))}
+      {props.exportButton && (
+        <button
+          type="button"
+          className={props.exportButton === "primary" ? "btn-primary" : undefined}
+          title={t("chapter.runControl.exportTitle")}
+          onClick={(e) => props.onCommand("export", e.currentTarget)}
+        >
+          {t("chapter.primaryAction.export")}
+        </button>
+      )}
       {props.progress !== undefined && (
         <span
           className="cw-progress"

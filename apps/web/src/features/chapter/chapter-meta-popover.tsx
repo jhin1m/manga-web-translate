@@ -82,6 +82,8 @@ export function ChapterMetaPopover(props: {
 /** Khung popover chung: form + Esc đóng + hàng Huỷ / Lưu. */
 function PopForm(props: {
   label: string;
+  /** Nằm trong popover khác (cụm Chạy): không tự đặt vị trí nổi. */
+  embedded?: boolean;
   canSave: boolean;
   error: unknown;
   onSubmit(): void;
@@ -95,8 +97,8 @@ function PopForm(props: {
   };
   return (
     <form
-      className="cw-meta-pop"
-      role="dialog"
+      className={props.embedded ? "cw-meta-pop cw-meta-pop-embedded" : "cw-meta-pop"}
+      role={props.embedded ? undefined : "dialog"}
       aria-label={props.label}
       onSubmit={submit}
       onKeyDown={(e) => {
@@ -196,7 +198,8 @@ function MetaForm(props: { detail: ChapterDetail; onClose(): void; onMoved(serie
   );
 }
 
-function LangForm(props: { series: Series; onClose(): void }) {
+/** Ngôn ngữ gốc → đích của series; dùng lại trong màn Ngôn ngữ của cụm Chạy (`embedded`). */
+export function LangForm(props: { series: Series; embedded?: boolean; onClose(): void }) {
   const { t } = useT();
   const { series } = props;
   const qc = useQueryClient();
@@ -216,6 +219,7 @@ function LangForm(props: { series: Series; onClose(): void }) {
   return (
     <PopForm
       label={t("chapter.metaPopover.langLabel")}
+      embedded={props.embedded}
       canSave={changed && !save.isPending}
       error={save.error}
       onSubmit={() => save.mutate()}

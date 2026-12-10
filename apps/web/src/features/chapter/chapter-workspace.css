@@ -817,6 +817,23 @@
 .cw-orig {
   gap: 6px;
 }
+/* Gốc + ▾ (menu xem: Chia đôi) dính liền nhau. */
+.cw-orig-group {
+  display: inline-flex;
+}
+.cw-orig-group > .cw-orig {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.cw-orig-more {
+  margin-left: -1px;
+  padding: 0 6px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.cw-orig-more[aria-expanded="true"] {
+  background: var(--c-surface-2);
+}
 .cw-orig[aria-pressed="true"] {
   border-color: var(--c-accent);
   background: var(--c-accent-weak);

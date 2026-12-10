@@ -604,5 +604,11 @@ describe("translate chain", () => {
     expect(res.status).toBe(409);
     expect(((await res.json()) as { error: string }).error).toBe("page_has_manual_cleanup");
     expect((await pageRows(S.chapterId))[2]?.status).toBe("ready");
+    // Progress báo đúng trang đã tẩy tay để UI bỏ qua trang đó khi quét lại.
+    const prog = (await (await call(`/api/chapters/${S.chapterId}/progress`, { cookie: S.cookie })).json()) as {
+      pages: { id: string; manual_cleanup: boolean }[];
+    };
+    expect(prog.pages.find((p) => p.id === page)?.manual_cleanup).toBe(true);
+    expect(prog.pages.filter((p) => p.id !== page).every((p) => !p.manual_cleanup)).toBe(true);
   });
 });

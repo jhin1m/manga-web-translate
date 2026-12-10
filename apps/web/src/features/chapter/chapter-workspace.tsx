@@ -82,8 +82,9 @@ import { clearLegacyLayout } from "./layout-prefs.ts";
 import { PageRail } from "./page-rail.tsx";
 import { clickSelect, EMPTY_SELECTION, pruneSelection, type Selection, selectionIds } from "./page-selection.ts";
 import { isPageBusy, needsReview, pageLevel } from "./page-status.ts";
-import { type ChapterCommand, primaryAction } from "./primary-action.ts";
+import { type ChapterCommand, exportState, primaryAction } from "./primary-action.ts";
 import { ProofreadPanel, usePendingProofread } from "./proofread-panel.tsx";
+import { type RunInput, type RunRequest, type RunScope, runOptions } from "./run-options.ts";
 import { BlockActions, SelectPanel } from "./select-panel.tsx";
 import { ShortcutHelp } from "./shortcut-help.tsx";
 import { SourceRail } from "./source-rail.tsx";
@@ -434,8 +435,6 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
         pendingFiles,
         upload,
         pages: pages.length,
-        ready,
-        failed: counts.failed ?? 0,
       })
     : null;
   const reviewIds = new Set(pages.filter((p) => needsReview(p, overflowPages.has(p.id))).map((p) => p.id));
@@ -505,36 +504,45 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
 
   const { runAi } = session;
   const action = useMutation({
-    mutationFn: async (
-      kind:
-        | "retry"
-        | "retranslate"
-        | "translate-pages"
-        | "cancel"
-        | "commit"
-        | "prepare_only"
-        | "translate"
-        | { retranslatePage: ProgressPage }
-        | { rescanPage: ProgressPage },
-    ): Promise<Notice | null> => {
+    // `commit` = Cắt lại trang; `run` = mọi lượt chạy (cụm Chạy, nút "Dịch N trang" ở cột trang, menu trang).
+    mutationFn: async (kind: "cancel" | "commit" | { run: RunRequest; scope: RunScope }): Promise<Notice | null> => {
       const info = (text: string): Notice => ({ tone: "info", text });
-      if (typeof kind === "object" && "rescanPage" in kind) {
-        const page = kind.rescanPage;
-        await runAi(() => rescanPages(chapterId, [page.id]));
-        return info(t("chapter.workspace.rescanQueued", { page: page.ord + 1 }));
-      }
-      if (typeof kind === "object") {
-        const page = kind.retranslatePage;
-        await runAi(() => retranslate(chapterId, [page.id]));
-        const n = page.ord + 1;
+      if (kind === "cancel") return info(tp("chapter.workspace.cancelled", (await cancelChapter(chapterId)).cancelled));
+      const req: RunRequest = kind === "commit" ? { kind: "commit", target: "translated" } : kind.run;
+      const fromSelection = kind !== "commit" && kind.scope === "selected";
+      // Chọn lại trong lúc chờ server → giữ lựa chọn mới.
+      const sent = pageSel;
+      const clearSent = () => {
+        if (fromSelection) setPageSel((s) => (s === sent ? EMPTY_SELECTION : s));
+      };
+      const one = (ids: string[]) => (ids.length === 1 ? pages.find((p) => p.id === ids[0]) : undefined);
+      if (req.kind === "rescan") {
+        await runAi(() => rescanPages(chapterId, req.pageIds));
+        clearSent();
+        const page = one(req.pageIds);
         return info(
-          page.status === "prepared"
-            ? t("chapter.workspace.translatePageQueued", { page: n })
-            : t("chapter.workspace.retranslatePageQueued", { page: n }),
+          page && !fromSelection
+            ? t("chapter.workspace.rescanQueued", { page: page.ord + 1 })
+            : tp("chapter.workspace.rescanPagesQueued", req.pageIds.length),
         );
       }
-      if (kind === "cancel") return info(tp("chapter.workspace.cancelled", (await cancelChapter(chapterId)).cancelled));
-      if (kind === "retry") {
+      if (req.kind === "retranslate") {
+        const ids = req.pageIds;
+        if (ids && !ids.length) return info(t("chapter.workspace.noPagesSelected"));
+        await runAi(() => retranslate(chapterId, ids));
+        clearSent();
+        if (!ids) return info(t("chapter.workspace.retranslateChapterQueued"));
+        const page = one(ids);
+        if (page && !fromSelection) {
+          return info(
+            page.status === "prepared"
+              ? t("chapter.workspace.translatePageQueued", { page: page.ord + 1 })
+              : t("chapter.workspace.retranslatePageQueued", { page: page.ord + 1 }),
+          );
+        }
+        return info(tp("chapter.workspace.translatePagesQueued", ids.length));
+      }
+      if (req.kind === "retry") {
         // Đếm trang lỗi lúc bấm (không đếm job: một lô dịch gồm nhiều trang) — nói rõ trang đã xong không bị làm lại.
         const failedNow = pages.filter((p) => p.status === "failed" && !p.skipped).length;
         const r = await runAi(() => retryFailed(chapterId));
@@ -546,28 +554,16 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
               : t("chapter.workspace.retryFailedSome"),
         );
       }
-      if (kind === "translate-pages") {
-        if (!selectedIds.length) return info(t("chapter.workspace.noPagesSelected"));
-        const sent = pageSel;
-        await runAi(() => retranslate(chapterId, selectedIds));
-        // Chọn lại trong lúc chờ server → giữ lựa chọn mới.
-        setPageSel((s) => (s === sent ? EMPTY_SELECTION : s));
-        return info(tp("chapter.workspace.translatePagesQueued", selectedIds.length));
-      }
-      if (kind === "translate") {
+      if (req.kind === "translate-prepared") {
         // Chip đã đổi sang "Đang dịch" — không báo thêm.
         await runAi(() => translatePrepared(chapterId));
         return null;
-      }
-      if (kind === "retranslate") {
-        await runAi(() => retranslate(chapterId));
-        return info(t("chapter.workspace.retranslateChapterQueued"));
       }
       // Cắt mép chưa lưu / đang lưu phải xong trước: sau khi chạy, ảnh gốc không sửa được nữa. Lỗi ghi → không chạy.
       const trimFailure = await flushTrim();
       if (trimFailure) return trimFailure;
       // Thành công: chip đã đổi ("Đang cắt trang", …) — chỉ báo khi có ảnh bị loại.
-      const r = await commitChapter(chapterId, kind === "prepare_only" ? "prepared" : "translated");
+      const r = await commitChapter(chapterId, req.target);
       return r.rejected.length ? rejectedNotice(r.accepted, r.rejected) : null;
     },
     onMutate: () => notify(null),
@@ -742,7 +738,16 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
   });
 
   const { mutate: runAction } = action;
-  const translateSelected = useCallback(() => runAction("translate-pages"), [runAction]);
+  // Phụ thuộc chuỗi id (không phải mảng mới mỗi render) để cột trang (memo) không render lại mỗi lần gõ.
+  const translateSelected = useCallback(
+    () =>
+      runAction({
+        run: { kind: "retranslate", pageIds: selectedKey ? selectedKey.split(",") : [] },
+        scope: "selected",
+      }),
+    [runAction, selectedKey],
+  );
+  const runRequest = useCallback((req: RunRequest, scope: RunScope) => runAction({ run: req, scope }), [runAction]);
 
   const onCommand = (cmd: ChapterCommand, opener?: HTMLElement | null) => {
     if (cmd === "export") {
@@ -750,7 +755,7 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
       return setDrawer((d) => (d === "export" ? null : "export"));
     }
     if (cmd === "upload") return;
-    action.mutate(cmd);
+    runAction(cmd);
   };
   const [resumeError, setResumeError] = useState<string | null>(null);
   const resume = (files: File[]) => {
@@ -1079,8 +1084,14 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
   );
 
   // Menu trang: dịch / dịch lại riêng 1 trang, bỏ chỉnh sửa tay trang đang mở (hoàn tác được bằng toast hoặc Ctrl/Cmd+Z).
-  const retranslateOne = useCallback((page: ProgressPage) => runAction({ retranslatePage: page }), [runAction]);
-  const rescanOne = useCallback((page: ProgressPage) => runAction({ rescanPage: page }), [runAction]);
+  const retranslateOne = useCallback(
+    (page: ProgressPage) => runAction({ run: { kind: "retranslate", pageIds: [page.id] }, scope: "page" }),
+    [runAction],
+  );
+  const rescanOne = useCallback(
+    (page: ProgressPage) => runAction({ run: { kind: "rescan", pageIds: [page.id] }, scope: "page" }),
+    [runAction],
+  );
   const canResetEdits = useCallback((page: ProgressPage) => {
     const s = editorStore.getState();
     if (page.id !== s.pageId || !s.doc || !s.ai.state || s.readOnly) return false;
@@ -1222,6 +1233,12 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
       : action.isPending
         ? t("chapter.workspace.sending")
         : undefined;
+  // Cụm Chạy: chỉ khi chương chạy được (không bận / không lỗi cắt trang — `primary` lo các trường hợp đó).
+  const runInput: RunInput | null = status
+    ? { status, pages, activeId, selectedIds, sourceFiles: declared.length - skippedFiles, upload }
+    : null;
+  const runOpts = !primary && runInput ? runOptions(runInput) : null;
+  const run = runOpts && runInput ? { options: runOpts, input: runInput } : null;
   const railDisabled: Partial<Record<RailTarget, string>> = {};
   for (const target of ["text", "brush", "ocr"] as const) {
     if (sourceMode) railDisabled[target] = t("chapter.workspace.needsPages");
@@ -1402,6 +1419,10 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
         progress={chipInput ? chapterProgress(chipInput) : undefined}
         access={access}
         primary={primary}
+        run={run}
+        runOff={retranslateOff}
+        onRun={runRequest}
+        exportButton={exportState(status, pages.length)}
         pending={action.isPending}
         onCommand={onCommand}
         onUploadFiles={resume}
@@ -1726,7 +1747,7 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
             progress: data.progress,
             canRetry: settled,
             retrying: action.isPending,
-            onRetry: () => action.mutate("retry"),
+            onRetry: () => runAction({ run: { kind: "retry" }, scope: "chapter" }),
           }}
           onClose={closeDrawer}
         />

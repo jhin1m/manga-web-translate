@@ -571,7 +571,7 @@ test("split original / translated at 100%: a block of the translated column unde
     s.text_boxes = [textBox("tb-left", left)];
   });
   await open(page, chapterId);
-  await page.getByRole("button", { name: "Thêm thao tác" }).click();
+  await page.getByRole("button", { name: "Tuỳ chọn xem" }).click();
   await page.getByRole("menuitemcheckbox", { name: "Chia đôi gốc / dịch" }).click();
   await zoomButton(page).click();
   await expect(zoomButton(page)).toHaveText("100%");

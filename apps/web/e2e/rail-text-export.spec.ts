@@ -1,7 +1,7 @@
 /**
  * Rail 5 nút (48px, icon + tooltip mở được bằng phím), panel Văn bản 4 tab (giữ nội dung đã mở, Ctrl+F, bảng 4 cột,
  * nhãn Hiệu đính · N) và menu Xuất dưới nút Xuất (đóng bằng Esc / bấm ngoài và trả focus, theo dõi tiếp lượt đang
- * chạy khi mở lại, link hết hạn, nằm gọn trong khung ở 1280x800, mở được từ menu ⋯ khi chương có trang lỗi).
+ * chạy khi mở lại, link hết hạn, nằm gọn trong khung ở 1280x800, còn là nút phụ riêng khi chương có trang lỗi).
  */
 import { expect, type Page, test } from "@playwright/test";
 import { WEB_URL } from "./env.ts";
@@ -390,7 +390,7 @@ test.describe("menu Xuất", () => {
     await expect(menu.getByRole("button", { name: "Tải chương (.zip)", exact: true })).toBeEnabled();
   });
 
-  test("from the ⋯ menu when pages failed: same content, aligned under ⋯, focus returns, warnings in one line", async ({
+  test("when pages failed the Xuất button is secondary: same content, aligned under it, focus returns, warnings in one line", async ({
     page,
   }) => {
     await login(page);
@@ -410,12 +410,10 @@ test.describe("menu Xuất", () => {
     });
     await open(page, chapterId);
 
-    const more = page.getByRole("button", { name: "Thêm thao tác" });
+    // Còn trang lỗi: Xuất vẫn là nút riêng (nút phụ), không nằm trong menu ⋯.
+    const more = exportButton(page);
+    await expect(more).not.toHaveClass(/btn-primary/);
     await more.click();
-    await page
-      .getByRole("menu", { name: "Thêm thao tác" })
-      .getByRole("menuitem", { name: "Xuất", exact: true })
-      .click();
     const menu = exportMenu(page);
     await expect(menu).toBeVisible();
     await expect(menu.getByRole("button", { name: "Tải chương (.zip)", exact: true })).toBeEnabled();
