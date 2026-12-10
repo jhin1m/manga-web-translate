@@ -1,0 +1,31 @@
+/* Màn đăng nhập / đăng ký (kiểu nền `.auth` ở tokens.css). Desktop giữ nguyên; chỉ điện thoại đổi kích thước. */
+.auth-notice {
+  margin: var(--sp-4) 0;
+  padding: var(--sp-3);
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--radius);
+  background: var(--c-warn-weak);
+}
+
+@media (max-width: 767px) {
+  /* Lề trên nhỏ để nút gửi nằm trong nửa trên màn hình, không bị bàn phím ảo che. */
+  .auth {
+    margin: var(--sp-5) auto;
+  }
+  /* 16px: iOS Safari không tự phóng to trang khi chạm vào ô nhập. */
+  .auth input:not([type="checkbox"], [type="radio"], [type="file"]) {
+    min-height: 44px;
+    font-size: var(--fs-lg);
+  }
+  .auth button {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .auth button[type="submit"] {
+    width: 100%;
+    font-size: var(--fs-lg);
+    /* Trình duyệt cuộn tới nút đang focus thì chừa khoảng trống phía dưới. */
+    scroll-margin-bottom: var(--sp-5);
+  }
+}

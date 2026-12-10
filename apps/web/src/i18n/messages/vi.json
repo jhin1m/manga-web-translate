@@ -1353,6 +1353,7 @@
   "routes.login.signUp": "Đăng ký",
   "routes.login.signupClosed": "Hiện chưa mở đăng ký.",
   "routes.login.signupFailed": "Không đăng ký được.",
+  "routes.login.signupFull": "Đã đủ suất dùng thử. Nếu đã có tài khoản, bạn vẫn đăng nhập bình thường.",
   "routes.login.wrongCredentials": "Sai email hoặc mật khẩu.",
   "series.comicKindPicker.label": "Loại truyện",
   "series.coverSection.badType": "Chỉ nhận ảnh PNG, JPG hoặc WebP.",
