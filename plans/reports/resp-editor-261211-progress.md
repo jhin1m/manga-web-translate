@@ -1,4 +1,6 @@
-# resp-editor — tiến độ (cập nhật 11/12/2026 01:40)
+# resp-editor — tiến độ (cập nhật 11/12/2026 01:24)
+
+> Đã xong phase. Báo cáo cuối: `plans/reports/resp-editor-261211-0124-responsive-chapter-editor.md`.
 
 Nhánh `feat/responsive-editor`. Phase: `plans/261211-0042-beta-prep-responsive-modal/phase-03-responsive-editor.md`.
 
@@ -24,10 +26,9 @@ Nhánh `feat/responsive-editor`. Phase: `plans/261211-0042-beta-prep-responsive-
   (chụm, kéo nền, `onTouchStart` chọn khối, tay nắm 20px khi cảm ứng).
 - dc33251: `apps/web/e2e/chapter-editor.mobile.spec.ts` (3 test xanh: điện thoại + tablet dọc / ngang) + ảnh chụp ở
   `plans/261211-0042-beta-prep-responsive-modal/screenshots/` (đã soát bằng mắt).
-- `docs/editor.md` mục "Điện thoại và tablet (cảm ứng)" (chưa commit lúc ghi).
+- 61b819c: `docs/editor.md` mục "Điện thoại và tablet (cảm ứng)".
+- a84ba00, e77289c: nhãn thanh đáy không bị cắt, tooltip rail chỉ khi rê chuột thật.
 
 ## Còn lại
 
-1. E2E desktop màn chương/editor (đang chạy, log `/private/tmp/claude-501/s/957944506423/scratchpad/desktop-e2e.log`).
-2. Unit web đầy đủ (`pnpm --filter @mtl/web test`, qua khoá), typecheck web, biome.
-3. Báo cáo cuối + 3 dòng Status.
+Không còn việc trong phạm vi. Lưu ý và phát hiện ngoài phạm vi nằm trong báo cáo cuối.
