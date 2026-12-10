@@ -665,10 +665,10 @@ label.file-pick input {
 }
 /* Modal Cài đặt dịch hẹp hơn modal mặc định (620px); modal tạo series chỉ 4 ô (560px). */
 .drawer.modal:has(.settings-dialog) {
-  width: min(620px, calc(100vw - 32px));
+  --modal-width: 620px;
 }
 .drawer.modal:has(.new-series-dialog) {
-  width: min(560px, calc(100vw - 32px));
+  --modal-width: 560px;
 }
 .new-series-grid {
   display: grid;
@@ -962,5 +962,151 @@ button.link-danger:hover {
 @media (max-width: 480px) {
   .card-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Chữ riêng cho điện thoại trong dải thả (`DropZone` › `touchTitle`, nút "Chọn file…"): mặc định ẩn. */
+.dz-touch {
+  display: none;
+}
+
+/* ---- Điện thoại (≤ 767px, docs/design-guidelines.md › Responsive) ---- */
+@media (max-width: 767px) {
+  .home {
+    padding: var(--sp-4) var(--sp-4) var(--sp-6);
+    gap: var(--sp-5);
+  }
+  .series-main {
+    padding: var(--sp-4) var(--sp-4) var(--sp-6);
+  }
+  .confirm-row {
+    margin-top: calc(-1 * var(--sp-3));
+  }
+
+  /* Dải thả: không kéo-thả được → tiêu đề nói "chọn", nút "Chọn file…" rộng hết dải; không có nút chọn folder. */
+  .dz-pointer {
+    display: none;
+  }
+  .dz-touch {
+    display: inline;
+  }
+  .dropzone label.file-pick:has(> input[webkitdirectory]) {
+    display: none;
+  }
+  .dropzone,
+  .dropzone[data-size="md"] {
+    padding: var(--sp-4);
+    gap: var(--sp-3);
+  }
+  .dropzone[data-size="strip"] {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    padding: var(--sp-3);
+    gap: var(--sp-2);
+  }
+  .dropzone-text {
+    min-width: 0;
+  }
+  .dropzone[data-size="strip"] .dropzone-text {
+    flex: 1 1 0;
+  }
+  .dropzone[data-size="strip"] .dropzone-title {
+    white-space: normal;
+  }
+  .dropzone label.file-pick {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+  .dropzone label.file-pick.link {
+    border-color: var(--c-line-strong);
+    background: var(--c-bg);
+    color: var(--c-fg);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  /* Thanh xem danh sách: một dòng riêng, ô "Sắp xếp theo" co lại để nút chiều + Lưới / Danh sách không bị cắt. */
+  .list-toolbar {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
+  .list-toolbar select {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .list-view {
+    flex: none;
+  }
+
+  /* Dòng "Vừa thả": ô chọn series rộng hết dòng, số chương + nút ở dòng dưới. */
+  .confirm-fields select {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  /* Đầu trang series: hàng 1 ‹ + tên (rộng hết phần còn lại), hàng 2 cặp ngôn ngữ · Glossary · Cài đặt dịch. */
+  .series-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "back title title title"
+      "pair pair glossary settings";
+    gap: var(--sp-1) var(--sp-2);
+  }
+  .series-head > .series-home-link {
+    grid-area: back;
+  }
+  .series-head h1 {
+    grid-area: title;
+    font-size: var(--fs-lg);
+  }
+  .series-head > .series-pair {
+    grid-area: pair;
+  }
+  .series-head > .btn:not(.icon-btn) {
+    grid-area: glossary;
+  }
+  .series-head > .icon-btn:not(.series-home-link) {
+    grid-area: settings;
+  }
+  .series-head .icon-btn {
+    width: 44px;
+  }
+
+  /* Glossary: ô thêm từ xếp dọc rộng hết; ô lọc một dòng riêng. */
+  .glossary-add {
+    padding: var(--sp-3);
+  }
+  .glossary-add > div,
+  .glossary-add > div.grow {
+    flex: 1 1 100%;
+    width: auto;
+  }
+  .glossary-add label.check {
+    height: auto;
+  }
+  .glossary-tools input[type="search"] {
+    flex: 1 1 100%;
+    width: auto;
+  }
+  .glossary-tools .spacer {
+    display: none;
+  }
+  .import-mode {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /* Cài đặt dịch: bảng xưng hô thành thẻ (tokens.css › `.table-stack`), lề thẻ hẹp hơn. */
+  .settings-dialog .set-card,
+  .settings-dialog .set-group > .set-card {
+    padding: 0 var(--sp-3);
+  }
+  .settings-dialog .set-group-head {
+    padding: 10px var(--sp-3);
+  }
+  .lang-pair select {
+    flex: 1 1 0;
+    min-width: 0;
   }
 }

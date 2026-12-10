@@ -64,16 +64,19 @@ export function AppShell({ right, children }: { right?: ReactNode; children?: Re
 
   return (
     <MeCtx.Provider value={q.data}>
-      <header className="shell-top">
-        <Link to="/" className="shell-brand">
-          MTL
-        </Link>
-        <span className="spacer" />
-        {right}
-        <ShellActivity />
-        <AccountMenu />
-      </header>
-      {children ?? <Outlet />}
+      {/* `.app-shell`: phạm vi các quy tắc cảm ứng (vùng chạm 44px, chữ ô nhập 16px) — màn chương nằm ngoài. */}
+      <div className="app-shell">
+        <header className="shell-top">
+          <Link to="/" className="shell-brand">
+            MTL
+          </Link>
+          <span className="spacer" />
+          {right}
+          <ShellActivity />
+          <AccountMenu />
+        </header>
+        {children ?? <Outlet />}
+      </div>
     </MeCtx.Provider>
   );
 }

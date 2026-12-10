@@ -149,6 +149,28 @@ Khung 1280×800, không chọn gì: canvas rộng 1160px (1280 − rail 48 − c
 - **Giải thích ngắn**: ⓘ (`app/info-tip.tsx`) thay cho dòng hint dưới trường — hiện khi rê chuột, focus bàn phím hoặc bấm; nội dung gắn vào nút qua `aria-describedby`.
 - **Bố cục**: `.page` (+ `.page-narrow` 880px cho form), `.page-head` (tiêu đề + spacer + nút), `.crumbs`, `.grid-2`, `.section`.
 
+## Responsive
+
+- **Breakpoint**: điện thoại `max-width: 767px`, tablet `768px–1199px`, desktop ≥ 1200px giữ nguyên bố cục gốc. Quy tắc
+  cảm ứng dùng `@media (max-width: 767px), (pointer: coarse)` (điện thoại + tablet cảm ứng); quy tắc bố cục chỉ dùng
+  `max-width: 767px`. Màn hẹp hơn đã có sẵn (900 / 720 / 640 / 480px) vẫn giữ.
+- **Không cuộn ngang**: `document.documentElement.scrollWidth <= window.innerWidth` ở mọi màn. Bảng nhiều cột thành
+  danh sách thẻ bằng `table.data.table-stack` (tokens.css): ô có `data-label` hiện nhãn cột bên trái, ô đầu không nhãn
+  là dòng tiêu đề, thao tác của hàng (`.rule-actions` / `.prov-actions`) nằm cùng dòng tiêu đề bên phải. Dùng cho bảng
+  Người dùng, Font đã thêm, Glossary, Xưng hô.
+- **Vùng chạm ≥ 44px** (nút, ô chọn, ô nhập, mục menu, link điều hướng) và **chữ ô nhập 16px** (iOS không tự phóng to):
+  quy tắc chung trong `app/app-shell.css`, phạm vi `.app-shell` (bọc mọi trang có thanh trên) và `.drawer`. ⓘ giữ cỡ
+  nhìn 18px, vùng chạm 44px; ở điện thoại lời giải thích nổi ở đáy màn. Màn chương nằm ngoài `.app-shell`, tự lo phần
+  của nó ([editor.md](./editor.md)).
+- **Điện thoại**: một cột; drawer và modal (`app/drawer.tsx`) chiếm cả màn, trang sau không cuộn theo; modal con đặt
+  bề ngang desktop qua `--modal-width`. Đầu trang series hai hàng (‹ + tên · ngôn ngữ, Glossary, Cài đặt dịch). Thanh
+  mục Cài đặt thành hàng nút tròn tự xuống dòng; hàng model của nhà cung cấp thành hai dòng.
+- **Không kéo-thả trên điện thoại**: dải thả đổi tiêu đề sang chữ "chọn" (`DropZone` › `touchTitle`) và nút "Chọn
+  file…" rộng hết dải; không có nút chọn folder (trình duyệt điện thoại không chọn được folder). Không thao tác nào chỉ
+  có khi rê chuột hay chuột phải: icon Sửa / Xoá hiện sẵn, ⓘ mở bằng chạm.
+- **Kiểm**: `apps/web/e2e/app-screens.mobile.spec.ts` (project `mobile`, 390×844 cảm ứng, kiểm lại ở 768×1024) đi qua
+  các màn ngoài màn chương; `E2E_SHOTS_DIR=<thư mục>` thì chụp từng màn ở cả hai cỡ.
+
 ## Cài đặt (`/settings`)
 
 - Mọi người dùng đăng nhập vào được; người thường chỉ thấy nhóm "Chung" (mục **Font**), nhóm "AI" và "Hệ thống" chỉ admin (`ADMIN_EMAILS`). Mỗi mục ở thanh trái và tiêu đề nhóm có icon. Bố cục: thanh mục trái (mục = link `?section=`) + 1 panel phải, tối đa 820px. Mục đang chọn = chữ `--c-accent-hover` + nền `--c-accent-weak`; không gradient, 1 màu nhấn.
