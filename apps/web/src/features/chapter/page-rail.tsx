@@ -58,7 +58,8 @@ export const PageRail = memo(function PageRail(props: {
   useEffect(() => {
     if (!props.activeId) return;
     const el = listRef.current?.querySelector<HTMLElement>(`[data-page="${props.activeId}"]`);
-    el?.scrollIntoView?.({ block: "nearest" });
+    // `inline`: dải trang cuộn ngang trên điện thoại.
+    el?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [props.activeId]);
 
   const menuItems = (p: ProgressPage) => {

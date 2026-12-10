@@ -5,6 +5,8 @@
  * Làm lại · menu ⋯ (Hoạt động, Phím tắt) · cụm Chạy `[🤖 model ▾][▶ Chạy]` (run-control.tsx) hoặc nút thay thế khi chưa
  * chạy được (primary-action.ts: Tải ảnh / Huỷ / Cắt lại trang) · Xuất (nút riêng, mở menu ngay dưới nút). Thanh 2px ở
  * đáy cho tiến độ chương đang chạy.
+ * Điện thoại (`phone`): chỉ còn ‹ (tên series cho trình đọc màn hình), Ch.N, chip, cụm Chạy và ⋯ — Xuất, Gốc / Chia đôi
+ * vào menu ⋯; Hoàn tác / Làm lại xuống thanh công cụ đáy (`UndoRedo rail`).
  * Dưới nó là băng cảnh báo — chỉ hiện khi người dùng phải biết/làm gì (khoá bị giữ/mất/lỗi, khôi phục, lỗi lưu, chờ AI).
  */
 import { Link } from "@tanstack/react-router";
@@ -82,9 +84,11 @@ export function ChapterTopbar(props: {
   /** Hoàn tác / Làm lại như phím Cmd+Z (bước cuối là lượt sửa nhiều trang thì hoàn tác cả lượt). */
   onUndo(): void;
   onRedo(): void;
+  /** Màn điện thoại: thanh gọn (xem đầu file). */
+  phone?: boolean;
 }) {
   const { t } = useT();
-  const { detail, primary, chip } = props;
+  const { detail, primary, chip, phone } = props;
 
   return (
     <header className="cw-top">
@@ -141,9 +145,9 @@ export function ChapterTopbar(props: {
       </span>
       <span className="spacer" />
       {/* Gốc đứng đầu cụm phải: nút ẩn/hiện theo trang không làm các nút khác nhảy chỗ. */}
-      <OriginalToggle />
-      <UndoRedo onUndo={props.onUndo} onRedo={props.onRedo} />
-      <MoreMenu onActivity={props.onActivity} activityCount={props.activityCount} onHelp={props.onHelp} />
+      {!phone && <OriginalToggle />}
+      {!phone && <UndoRedo onUndo={props.onUndo} onRedo={props.onRedo} />}
+      {!phone && <MoreMenu onActivity={props.onActivity} activityCount={props.activityCount} onHelp={props.onHelp} />}
       {props.run && (
         <RunControl
           options={props.run.options}
@@ -171,7 +175,7 @@ export function ChapterTopbar(props: {
             {primary.label}
           </button>
         ))}
-      {props.exportButton && (
+      {props.exportButton && !phone && (
         <button
           type="button"
           className={props.exportButton === "primary" ? "btn-primary" : undefined}
@@ -180,6 +184,17 @@ export function ChapterTopbar(props: {
         >
           {t("chapter.primaryAction.export")}
         </button>
+      )}
+      {phone && (
+        <MoreMenu
+          onActivity={props.onActivity}
+          activityCount={props.activityCount}
+          onHelp={props.onHelp}
+          compact={{
+            exportButton: props.exportButton,
+            onExport: (anchor) => props.onCommand("export", anchor ?? undefined),
+          }}
+        />
       )}
       {props.progress !== undefined && (
         <span
@@ -193,12 +208,44 @@ export function ChapterTopbar(props: {
   );
 }
 
-/** Hoàn tác / Làm lại (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z) — tắt khi hết lịch sử hoặc đang chỉ xem. */
-function UndoRedo({ onUndo, onRedo }: { onUndo(): void; onRedo(): void }) {
+/**
+ * Hoàn tác / Làm lại (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z) — tắt khi hết lịch sử hoặc đang chỉ xem. `rail`: nút của thanh
+ * công cụ đáy trên điện thoại (icon + tên ngắn, không có phím để bấm).
+ */
+export function UndoRedo({ onUndo, onRedo, rail }: { onUndo(): void; onRedo(): void; rail?: boolean }) {
   const { t } = useT();
   const canUndo = useEditor((s) => s.history.past.length > 0);
   const canRedo = useEditor((s) => s.history.future.length > 0);
   const readOnly = useEditor((s) => !!s.readOnly);
+  if (rail)
+    return (
+      <>
+        <button
+          type="button"
+          className="cw-toolbtn"
+          aria-label={t("chapter.toolRail.undo")}
+          disabled={!canUndo || readOnly}
+          onClick={onUndo}
+        >
+          <UndoIcon size={20} />
+          <span className="cw-tip" aria-hidden="true">
+            <strong>{t("chapter.toolRail.undo")}</strong>
+          </span>
+        </button>
+        <button
+          type="button"
+          className="cw-toolbtn"
+          aria-label={t("chapter.toolRail.redo")}
+          disabled={!canRedo || readOnly}
+          onClick={onRedo}
+        >
+          <RedoIcon size={20} />
+          <span className="cw-tip" aria-hidden="true">
+            <strong>{t("chapter.toolRail.redo")}</strong>
+          </span>
+        </button>
+      </>
+    );
   return (
     <span className="cw-icons">
       <button

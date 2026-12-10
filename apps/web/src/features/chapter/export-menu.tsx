@@ -6,6 +6,7 @@
  */
 import { useEffect, useMemo, useRef } from "react";
 import { useT } from "../../i18n/t.ts";
+import { usePhone } from "../editor/use-media.ts";
 import type { ChapterDetail, ProgressPage } from "./api.ts";
 import { ExportPanel } from "./export-panel.tsx";
 import { exportWarnings } from "./export-warnings.ts";
@@ -70,6 +71,8 @@ export function ExportMenu(props: {
     };
   }, [opener]);
 
+  // Điện thoại: menu rộng gần hết màn (CSS), không căn theo nút ⋯.
+  const phone = usePhone();
   const right = opener ? Math.max(8, innerWidth - opener.getBoundingClientRect().right) : EDGE;
   return (
     <div
@@ -78,7 +81,7 @@ export function ExportMenu(props: {
       role="dialog"
       aria-label={t("chapter.exportMenu.aria")}
       tabIndex={-1}
-      style={{ right }}
+      style={phone ? undefined : { right }}
       onKeyDown={(e) => {
         // Tab ra khỏi menu → đóng, focus đi tiếp từ nút đã mở.
         if (e.key === "Tab" && ref.current) {

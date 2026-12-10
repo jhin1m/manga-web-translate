@@ -46,6 +46,7 @@ import { diffStates } from "../editor/rebase.ts";
 import type { ShortcutAction } from "../editor/shortcuts.ts";
 import { type EditorState, editorStore, useEditor } from "../editor/store.ts";
 import { resetChapterSession, useChapterSession } from "../editor/use-chapter-session.ts";
+import { TABLET_QUERY, useMedia, usePhone } from "../editor/use-media.ts";
 import { useShortcuts } from "../editor/use-shortcuts.ts";
 import { ApplyGlossaryPanel } from "../glossary/ApplyGlossary.tsx";
 import { fetchSeries, learnSkipImage, seriesKeys } from "../series/api.ts";
@@ -70,7 +71,7 @@ import {
 } from "./api.ts";
 import { type BandResult, bandSummary, failedBand, retryEdges } from "./band-learn-model.ts";
 import { CanvasPager } from "./canvas-controls.tsx";
-import { ChapterTopbar, type EditAccess, LockBand } from "./chapter-topbar.tsx";
+import { ChapterTopbar, type EditAccess, LockBand, UndoRedo } from "./chapter-topbar.tsx";
 import { ContextPanel, type FocusRequest } from "./context-panel.tsx";
 import { DocTabs, docPanelId, docTabId } from "./doc-tabs.tsx";
 import { ExportMenu } from "./export-menu.tsx";
@@ -111,6 +112,7 @@ import { undoStyleText } from "./undo-style-text.ts";
 import { useChapterData } from "./use-chapter-data.ts";
 import { useReorderSources, useSetSourceSkip, useSetSourceTrim, useSourceImages } from "./use-source-images.ts";
 import { useSourceTrim } from "./use-source-trim.ts";
+import { useVisibleViewport } from "./visible-viewport.ts";
 
 const URL_SYNC_MS = 400;
 /** Thông báo kết quả (info) tự ẩn sau chừng này; lỗi giữ tới khi đóng. */
@@ -218,6 +220,15 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
   panelRef.current = panel;
   // Khoá bố cục của bản cũ nhớ panel đang mở: bỏ để mặc định đóng có hiệu lực.
   useEffect(() => clearLegacyLayout(), []);
+  // ---- Màn nhỏ: điện thoại (thanh công cụ đáy, panel là tấm trượt) / tablet (panel nổi đè canvas) ----
+  const phone = usePhone();
+  const tablet = useMedia(TABLET_QUERY);
+  const phoneRef = useRef(phone);
+  phoneRef.current = phone;
+  const rootRef = useRef<HTMLDivElement>(null);
+  useVisibleViewport(rootRef);
+  // Điện thoại: tấm trượt / bàn phím làm khung canvas co giãn → khối đang chọn luôn được cuộn cho lộ ra.
+  useEffect(() => chapterStore.getState().setFollowSelection(phone), [phone]);
 
   // Cache page active có version mới (AI dịch xong, tìm & thay…) → nạp lại nếu chưa sửa gì.
   useEffect(
@@ -360,6 +371,12 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
     };
     const openAfterPointer = () => {
       cancelPending();
+      // Điện thoại: tấm trượt mở ra làm canvas thấp đi → khối dưới thấp bị cuộn lên, lần chạm thứ hai của chạm đúp
+      // (sửa chữ trên ảnh) trượt khối → luôn đợi hết cửa sổ chạm đúp.
+      if (phoneRef.current) {
+        pending = setTimeout(openToolPanel, Konva.dblClickWindow);
+        return;
+      }
       const root = document.querySelector(".cw");
       const w = (root && Number.parseFloat(getComputedStyle(root).getPropertyValue("--cw-overlay-w"))) || 272;
       if (selectionUnderCover(w)) pending = setTimeout(openToolPanel, Konva.dblClickWindow);
@@ -1278,13 +1295,20 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
   // Panel khối đè lên mép trái canvas: báo bề ngang nó che để khung nhìn được lệch thêm chừng đó (không bị kẹp về giữa
   // khi cuộn), và cuộn lộ khối đang chọn nếu nằm dưới panel. Đo theo khung canvas thật (`chapterStore.box`) và bề
   // ngang panel thật, không dùng số cố định.
+  // Tablet: mọi panel (cả Văn bản) đè lên canvas. Điện thoại: panel là tấm trượt dưới canvas — không đè, canvas thấp đi.
   const panelEl = useRef<HTMLElement | null>(null);
+  const overlay = panel !== null && !phone && (toolOpen || tablet);
+  /** Panel đang đè canvas (đổi panel trên tablet là đổi bề ngang che). */
+  const overlayPanel = overlay ? panel : null;
   useLayoutEffect(() => {
-    chapterStore.getState().setCover(toolOpen ? (panelEl.current?.offsetWidth ?? 0) : 0);
+    const w = overlayPanel ? (panelEl.current?.offsetWidth ?? 0) : 0;
+    chapterStore.getState().setCover(w);
+    // Cụm pager căn giữa phần canvas còn lộ (CSS `.cw[data-cover] .cw-pager`).
+    rootRef.current?.style.setProperty("--cw-cover", `${w}px`);
     return () => chapterStore.getState().setCover(0);
-  }, [toolOpen]);
+  }, [overlayPanel]);
   useEffect(() => {
-    if (!toolOpen) return;
+    if (!overlay) return;
     // Khối vừa chọn có thể đang bắt đầu kéo: cuộn giữa chừng làm khối lệch khỏi chỗ thả → đợi nhả chuột.
     const schedule = () => {
       if (pointerDown.current) addEventListener("pointerup", revealSelection, { once: true });
@@ -1295,7 +1319,7 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
       if (s.selection && s.selection !== prev.selection) schedule();
     });
     return unsubSel;
-  }, [toolOpen]);
+  }, [overlay]);
 
   // ---- Phím tắt (1 listener, bảng ở editor/shortcuts.ts) ----
   const drawerRef = useRef(drawer);
@@ -1408,7 +1432,12 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
   const closeDrawer = useCallback(() => setDrawer(null), []);
 
   return (
-    <div className="cw" data-cover={toolOpen || undefined}>
+    <div
+      ref={rootRef}
+      className="cw"
+      data-cover={overlay || undefined}
+      data-sheet={(phone && panel !== null) || undefined}
+    >
       <ChapterTopbar
         seriesId={seriesId}
         series={series.data}
@@ -1440,6 +1469,7 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
         onHelp={() => setDrawer("help")}
         onUndo={undoEdit}
         onRedo={redoEdit}
+        phone={phone}
       />
       <LockBand
         access={access}
@@ -1452,7 +1482,9 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
         hiddenAi={panel !== "tool" && aiUpdate}
         onShowHidden={() => setPanel("tool")}
       />
-      <ToolRail panel={panel} tool={tool} disabled={railDisabled} showTrim={sourceMode} onClick={onRail} />
+      <ToolRail panel={panel} tool={tool} disabled={railDisabled} showTrim={sourceMode} onClick={onRail}>
+        {phone && <UndoRedo rail onUndo={undoEdit} onRedo={redoEdit} />}
+      </ToolRail>
       <ContextPanel
         title={PANEL_TITLE[panel ?? "tool"]}
         heading={
@@ -1468,6 +1500,7 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
         open={panel !== null}
         wide={isWidePanel(panel)}
         overlay={toolOpen}
+        sheet={phone}
         elRef={panelEl}
         onClose={() => {
           // Nút thu nằm trong panel sắp ẩn → đưa focus về nút rail của panel đó (không rơi về <body>).
