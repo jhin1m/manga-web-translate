@@ -19,6 +19,21 @@ export default defineConfig({
     // `test.use({ locale: "en-US" })`.
     locale: "vi-VN",
   },
+  // Spec `*.mobile.spec.ts` chạy ở điện thoại (390×844, cảm ứng); mọi spec khác giữ màn desktop.
+  projects: [
+    { name: "desktop", testIgnore: /\.mobile\.spec\.ts$/ },
+    {
+      name: "mobile",
+      testMatch: /\.mobile\.spec\.ts$/,
+      use: {
+        ...devices["Pixel 7"],
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        locale: "vi-VN",
+      },
+    },
+  ],
   webServer: [
     {
       command: "pnpm --filter @mtl/api exec tsx src/index.ts",
