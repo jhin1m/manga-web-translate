@@ -16,8 +16,6 @@ Test: 1087a74.
 - Spec mobile màn chương: 8/8 xanh, chạy sau thay đổi cuối cùng.
 - Desktop (editor, block-panel, chapter-topbar, chapter-tools, rail-text-export, proofread, trim-*, draft-wheel-flip): 71 xanh. Riêng `block-panel:317` đỏ, lỗi này đã đỏ sẵn trên main (issue #7). Lần chạy này diễn ra trước thay đổi cuối: chuyển phát hiện chụm sang `targetTouches` của canvas. Thay đổi đó chỉ áp dụng cho sự kiện chạm, nên desktop dùng chuột không bị ảnh hưởng.
 
-## Còn lại
+## Kết thúc
 
-- Chạy toàn bộ project mobile.
-- Chạy lại nhanh `editor.spec.ts` và `block-panel.spec.ts` trên desktop sau thay đổi cuối.
-- Viết báo cáo cuối, dọn file tạm.
+Đã xong. Toàn bộ project mobile 17/17 xanh. Desktop chạy lại `editor` và `block-panel`: 43 xanh, chỉ `block-panel:317` đỏ, lỗi này đã đỏ sẵn trên main. Báo cáo cuối: `fix-fe-261211-1057-frontend-review-fixes.md`.
