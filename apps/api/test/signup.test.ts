@@ -2,10 +2,11 @@
  * Đăng ký email/mật khẩu theo cờ SIGNUP_ENABLED: tắt → chặn trước bước tra email (email mới / đã có cùng phản hồi),
  * bật → tạo được, email trùng không lộ (không 422 riêng), rate limit 5 lần/giờ/IP; `createUser` (script) luôn tạo
  * được; SIGNUP_ENABLED=true thiếu hạn mức → env không parse. SIGNUP_MAX_USERS: đủ trần → SIGNUP_LIMIT_REACHED,
- * email admin không bị tính, `/healthz.signup` + `/api/auth/signup-status` báo open | closed | full.
+ * email admin và tài khoản bị khoá không bị tính, chỉ POST đăng ký xếp hàng (GET/HEAD như khi không đặt trần),
+ * `/healthz.signup` + `/api/auth/signup-status` báo open | closed | full.
  */
 import { user } from "@mtl/db";
-import { count, eq } from "drizzle-orm";
+import { count, eq, isNull } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createAuth } from "../src/auth.ts";
 import { env, parseEnv } from "../src/env.ts";
@@ -205,7 +206,7 @@ describe("sign-up cap (SIGNUP_MAX_USERS)", () => {
   });
 
   /** DB test dùng chung giữa các file → trần đặt tương đối so với số tài khoản đang có. */
-  const userCount = async () => (await db.select({ n: count() }).from(user))[0]?.n ?? 0;
+  const userCount = async () => (await db.select({ n: count() }).from(user).where(isNull(user.disabledAt)))[0]?.n ?? 0;
   const healthSignup = async () => ((await (await call("/healthz")).json()) as { signup: string }).signup;
   const statusSignup = async () =>
     ((await (await call("/api/auth/signup-status")).json()) as { signup: string }).signup;
@@ -238,6 +239,29 @@ describe("sign-up cap (SIGNUP_MAX_USERS)", () => {
     expect(await healthSignup()).toBe("open");
     expect((await signUp(auth, `${uniq("cap")}@example.com`, "203.0.113.53")).status).toBe(200);
     expect((await signUp(auth, `${uniq("cap")}@example.com`, "203.0.113.54")).status).toBe(400);
+  });
+
+  it("does not count disabled accounts: locking one frees its slot", async () => {
+    const auth = createAuth();
+    const before = await userCount();
+    const junk = `${uniq("cap-junk")}@example.com`;
+    await createUser({ email: junk, name: "Rác", password: PASSWORD });
+    env.SIGNUP_MAX_USERS = before + 1;
+    expect(await healthSignup()).toBe("full");
+
+    await db.update(user).set({ disabledAt: new Date() }).where(eq(user.email, junk));
+    expect(await healthSignup()).toBe("open");
+    expect((await signUp(auth, `${uniq("cap")}@example.com`, "203.0.113.55")).status).toBe(200);
+    expect((await signUp(auth, `${uniq("cap")}@example.com`, "203.0.113.56")).status).toBe(400);
+  });
+
+  it.each(["GET", "HEAD"])("%s on the sign-up path answers the same with and without a cap", async (method) => {
+    const without = await call("/api/auth/sign-up/email", { method });
+    expect(without.status).toBe(404);
+    env.SIGNUP_MAX_USERS = 1000;
+    const capped = await call("/api/auth/sign-up/email", { method });
+    expect(capped.status).toBe(without.status);
+    expect(await capped.text()).toBe(await without.text());
   });
 
   it("has no limit when the variable is unset", async () => {

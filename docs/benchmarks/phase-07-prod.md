@@ -9,7 +9,7 @@
 |---|---|---|---|
 | Cold start → trang đầu xong (Modal L4) | ≤ 40 s | chưa đo (GPU bị chặn) | CPU: 30.3 s, xem dưới |
 | Ấm: giai đoạn 1 p50 | ≤ 10 s/trang | chưa đo (GPU bị chặn) | CPU: 5.7 s/trang |
-| Chi phí GPU lô 200 trang (gồm `gpu_idle_seconds`) | ≤ $1/1000 trang | chưa đo | `pnpm cost-report --from <ngày> --to <ngày>` |
+| Chi phí GPU lô 200 trang (gồm `gpu_idle_seconds`) | ≤ $1/1000 trang | chưa đo | `pnpm cost-report --from <ngày> --to <ngày>`, dòng `GPU Modal` |
 | Cold start 90 s | chỉ 1 dispatch | đạt ở test tự động | `apps/api/test/dispatcher.test.ts`; chạy thật: 1 dispatch/chương |
 | Golden set qua Modal so Phase 1 | không kém Phase 1 | chưa đo | `mtl bench` |
 | Chương KO thứ 2 | — | chưa đo | |
@@ -48,7 +48,20 @@ pnpm cost-report --user a@example.com             # 1 người dùng (không g�
 ```
 
 In số trang đã xử lý (dòng `pages`: mỗi lần `page.prepare` xong), tổng và trung bình mỗi trang tách LLM
-(`llm_tokens_in/out`) và GPU (`gpu_seconds` + `gpu_idle_seconds`). Truy vấn thô:
+(`llm_tokens_in/out`) và GPU (`gpu_seconds` + `gpu_idle_seconds`).
+
+Trang và GPU bận tách theo nơi chạy của job (`jobs.dispatch_id`: có giá trị = Modal, null = worker Mac):
+
+- **GPU/trang** = (GPU bận của job Modal + GPU rỗi) / số trang chạy trên Modal. Chỉ tiêu "≤ $1/1000 trang" đọc ở dòng
+  `GPU Modal`.
+- Phần worker Mac (đơn giá GPU 0) in ở dòng `Mac`, không tính vào GPU/trang.
+- **LLM/trang** chia cho mọi trang; số "mỗi trang Modal" ở dòng `Tổng` = LLM/trang + GPU/trang.
+- Job đã bị xoá (xoá chương, series) không còn biết chạy ở đâu: in ở dòng `Không rõ nơi chạy` và không tính vào
+  GPU/trang, trong khi GPU rỗi vẫn tính đủ. Đừng xoá chương của lô đo trước khi chạy báo cáo.
+- `dispatch_id` là của lần claim gần nhất: job chạy lại ở nơi khác được tính trọn cho nơi sau. Muốn số sạch thì tắt
+  worker Mac trong lúc đo.
+
+Truy vấn thô:
 
 ```sql
 select kind, sum(quantity) q, sum(cost_usd) usd

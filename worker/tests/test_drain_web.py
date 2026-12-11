@@ -85,6 +85,9 @@ def test_bad_missing_or_stale_signature_is_401_without_spawn():
     assert status(call(app, body.replace(b"ts", b"tz"), headers={"x-mtl-signature": sig})) == 401
     old, old_sig = signed_body(time.time() - 3600)
     assert status(call(app, old, headers={"x-mtl-signature": old_sig})) == 401
+    # Byte ngoài ASCII trong header (client tuỳ ý gửi được): vẫn là chữ ký sai, không được thành lỗi 500.
+    assert status(call(app, body, headers={"x-mtl-signature": "sha256=é"})) == 401
+    assert status(call(app, body, headers={"x-mtl-signature": sig + "é"})) == 401
     assert spawned == []
 
 
