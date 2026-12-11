@@ -116,10 +116,13 @@ const UploadIcon = ({ size }: { size: number }) => (
 /**
  * `strip`: dải 56px một dòng (icon + tiêu đề + "chọn file"), dùng khi đã có series. `lg`: vùng lớn có dòng gợi ý,
  * dùng cho người chưa có series nào. `md`: vùng vừa có dòng gợi ý (màn chương, tải tiếp ảnh).
+ * `touchTitle`: tiêu đề thay ở điện thoại (không kéo-thả file được, chỉ có nút chọn file); điện thoại cũng không có nút
+ * chọn folder (trình duyệt điện thoại không chọn được folder) — cả hai do CSS bật / tắt theo bề ngang màn.
  */
 export function DropZone(props: {
   label: string;
   title: ReactNode;
+  touchTitle?: ReactNode;
   hint?: ReactNode;
   onFiles: (files: File[]) => void;
   size?: "lg" | "md" | "strip";
@@ -131,13 +134,23 @@ export function DropZone(props: {
     <section aria-label={props.label} className="dropzone" data-size={size} data-over={drop.over} {...drop.props}>
       <UploadIcon size={size === "lg" ? 36 : size === "md" ? 28 : 18} />
       <div className="dropzone-text">
-        <div className="dropzone-title">{props.title}</div>
+        <div className="dropzone-title">
+          {props.touchTitle ? (
+            <>
+              <span className="dz-pointer">{props.title}</span>
+              <span className="dz-touch">{props.touchTitle}</span>
+            </>
+          ) : (
+            props.title
+          )}
+        </div>
         {size !== "strip" && props.hint && <div className="dropzone-hint">{props.hint}</div>}
       </div>
       {size === "strip" ? (
         <>
           <FilePickButton className="link" onFiles={props.onFiles}>
-            {t("upload.dropZone.pickFiles")}
+            <span className="dz-pointer">{t("upload.dropZone.pickFiles")}</span>
+            <span className="dz-touch">{t("upload.dropZone.chooseFiles")}</span>
           </FilePickButton>
           <FilePickButton className="link" directory onFiles={props.onFiles}>
             {t("upload.dropZone.pickFolder")}

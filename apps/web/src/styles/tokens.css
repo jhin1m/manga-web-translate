@@ -322,6 +322,74 @@ table.data th.num {
   font-variant-numeric: tabular-nums;
 }
 
+/* Điện thoại: bảng `.table-stack` thành danh sách thẻ, không cuộn ngang. Mỗi hàng một khối; ô có `data-label` hiện nhãn
+   cột bên trái; ô đầu không nhãn là dòng tiêu đề, thao tác của hàng (`.rule-actions` / `.prov-actions`) nằm cùng dòng
+   đó bên phải (hàng toàn ô nhập: thao tác ở cuối). Đầu bảng chỉ còn cho trình đọc màn hình. */
+@media (max-width: 767px) {
+  table.data.table-stack,
+  table.data.table-stack tbody {
+    display: block;
+  }
+  table.data.table-stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  table.data.table-stack tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-1) var(--sp-3);
+    padding: var(--sp-2) 0;
+    border-bottom: 1px solid var(--c-line);
+  }
+  table.data.table-stack td {
+    flex: 1 1 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  table.data.table-stack tr:hover td {
+    background: none;
+  }
+  table.data.table-stack td:empty {
+    display: none;
+  }
+  table.data.table-stack td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 36%;
+    color: var(--c-fg-muted);
+    font-size: var(--fs-xs);
+    font-weight: 400;
+  }
+  table.data.table-stack td:first-child:not([data-label]) {
+    order: -2;
+    flex: 1 1 0;
+    font-weight: 500;
+  }
+  table.data.table-stack td > input:not([type="checkbox"], [type="radio"]) {
+    flex: 1;
+    min-width: 0;
+  }
+  table.data.table-stack td:is(.rule-actions, .prov-actions) {
+    flex: 0 0 auto;
+    margin-left: auto;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  table.data.table-stack tr:has(> td:first-child:not([data-label])) > td:is(.rule-actions, .prov-actions) {
+    order: -1;
+  }
+}
+
 /* ---- Nhãn trạng thái: chấm màu + chữ, không nền sặc sỡ ---- */
 .status {
   display: inline-flex;

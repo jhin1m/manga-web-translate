@@ -225,7 +225,7 @@ export function FontLibrary() {
         {!q.data && !q.error && <p className="muted set-empty">{t("common.loading")}</p>}
         {q.data && all.length === 0 && <p className="muted set-empty">{t("fonts.fontSettings.empty")}</p>}
         {all.length > 0 && (
-          <table className="data set-table" aria-label={t("fonts.fontSettings.tableLabel")}>
+          <table className="data set-table table-stack" aria-label={t("fonts.fontSettings.tableLabel")}>
             <thead>
               <tr>
                 <th>{t("fonts.fontSettings.colName")}</th>
@@ -361,8 +361,10 @@ export function FontRow({
         {font.name}
         {tag && <span className="font-tag">{tag}</span>}
       </td>
-      <td className="muted">{sizeLabel(font.bytes)}</td>
-      <td>
+      <td className="muted" data-label={t("fonts.fontSettings.colSize")}>
+        {sizeLabel(font.bytes)}
+      </td>
+      <td data-label={t("fonts.fontSettings.colVietnamese")}>
         {font.vi_complete ? (
           <span className="muted">{t("fonts.fontSettings.viComplete")}</span>
         ) : (

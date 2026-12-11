@@ -114,3 +114,81 @@
   border-top: 1px solid var(--c-line);
   margin-top: var(--sp-1);
 }
+
+/*
+ * Cảm ứng (docs/design-guidelines.md › Responsive): điện thoại (≤ 767px) và máy con trỏ thô (tablet) — nút, ô chọn,
+ * ô nhập, mục menu cao ≥ 44px; chữ ô nhập 16px để iOS Safari không tự phóng to trang khi chạm vào ô. Chỉ trong app
+ * shell và drawer / modal dùng chung; màn chương (ngoài shell) tự lo phần của nó. Desktop chuột giữ nguyên.
+ */
+@media (max-width: 767px), (pointer: coarse) {
+  :is(.app-shell, .drawer)
+    :is(
+      button,
+      .btn,
+      summary,
+      select,
+      input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"])
+    ) {
+    min-height: 44px;
+  }
+  :is(.app-shell, .drawer) :is(button, .btn, summary) {
+    min-width: 44px;
+  }
+  :is(.app-shell, .drawer)
+    :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]), select, textarea) {
+    font-size: var(--fs-lg);
+  }
+  /* Nhãn bọc ô tích / ô chọn một: cả nhãn là vùng chạm. */
+  :is(.app-shell, .drawer) label:has(> input:is([type="checkbox"], [type="radio"])) {
+    min-height: 44px;
+    align-items: center;
+  }
+  /* ⓘ giữ cỡ nhìn 18px, vùng chạm 44px (lề âm để không đẩy chữ bên cạnh). */
+  :is(.app-shell, .drawer) .info-tip-btn {
+    width: 44px;
+    height: 44px;
+    margin: -13px;
+  }
+
+  .shell-brand {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  /* Link "Xem thay đổi" giữa dòng báo bản mới. */
+  .shell-menu-update a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  /* Avatar: vòng tròn nhìn 32px, vùng chạm 44px (nền chỉ tô phần nội dung). */
+  .shell-avatar {
+    width: 44px;
+    height: 44px;
+    padding: 6px;
+    background-clip: content-box;
+  }
+  .shell-avatar-dot {
+    top: 5px;
+    right: 5px;
+  }
+  .shell-menu-list > a,
+  .shell-menu-list > button {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* Điện thoại: thanh trên sát lề hơn, menu tài khoản không tràn mép màn. */
+@media (max-width: 767px) {
+  .shell-top {
+    gap: var(--sp-2);
+    padding: 0 var(--sp-2) 0 var(--sp-4);
+  }
+  .shell-menu-list {
+    min-width: min(260px, calc(100vw - 2 * var(--sp-4)));
+    max-width: calc(100vw - 2 * var(--sp-4));
+  }
+}

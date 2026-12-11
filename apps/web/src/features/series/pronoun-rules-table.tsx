@@ -26,7 +26,7 @@ export function PronounRulesTable(props: {
   const { rules } = props;
   const bad = (r: FormRule, field: RuleField) => (props.invalid && !r[field].trim() ? true : undefined);
   const cell = (i: number, r: FormRule, field: keyof PronounRuleInput, label: string, placeholder?: string) => (
-    <td>
+    <td data-label={label}>
       <input
         aria-label={label}
         aria-invalid={field === "note" ? undefined : bad(r, field)}
@@ -48,7 +48,7 @@ export function PronounRulesTable(props: {
       onBlur={(e) => left(e) && props.onLeave()}
     >
       {rules.length > 0 && (
-        <table className="data">
+        <table className="data table-stack">
           <thead>
             <tr>
               <th>{speaker}</th>

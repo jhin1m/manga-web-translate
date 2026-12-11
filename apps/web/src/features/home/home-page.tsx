@@ -44,6 +44,7 @@ export function HomePage() {
         label={t("home.page.dropLabel")}
         size={series?.length === 0 ? "lg" : "strip"}
         title={series?.length === 0 ? t("home.page.dropTitleEmpty") : t("home.page.dropTitle")}
+        touchTitle={t("home.page.pickTitle")}
         hint={t("home.page.dropHint")}
         onFiles={(f) => drop(f)}
       />
