@@ -1,5 +1,6 @@
 /**
  * Giá vốn mỗi trang theo khoảng ngày (UTC) từ usage_ledger: số trang đã xử lý, tổng + trung bình mỗi trang tách LLM / GPU.
+ * GPU mỗi trang chỉ tính trên job chạy trên Modal; phần worker Mac in riêng.
  *   pnpm cost-report                                  # 7 ngày gần nhất, mọi người dùng (gồm GPU rỗi của Modal)
  *   pnpm cost-report --days 30
  *   pnpm cost-report --from 2026-12-01 --to 2026-12-10   # gồm cả ngày --to
