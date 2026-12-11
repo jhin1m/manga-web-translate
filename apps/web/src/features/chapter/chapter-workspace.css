@@ -677,6 +677,8 @@
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
 }
 .cw-ctx-menu > button {
+  /* Menu bị giới hạn chiều cao (điện thoại xoay ngang) thì cuộn, không ép các mục thấp lại. */
+  flex: none;
   justify-content: flex-start;
   gap: var(--sp-2);
   min-height: 32px;

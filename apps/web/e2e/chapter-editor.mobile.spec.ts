@@ -8,11 +8,12 @@
  * nhỏ (ảnh gốc của chương nháp, trang của chương đã dịch): chạm vào tâm ảnh nhỏ luôn trúng chính nó — nút ⋯ của ảnh đang
  * mở nằm cạnh, không đè lên ảnh nhỏ nào; xoá / khôi phục ảnh gốc qua ⋯. Chạm 2–3 lần liên tiếp vào chỗ cũ của ảnh nhỏ
  * bên phải ảnh đang mở (⋯ vừa hiện đúng chỗ đó): lần bấm ⋯ quá sớm bị bỏ qua, menu ⋯ mở phía trên dải nên không che ⋯
- * hay ảnh nhỏ nào — không đổi thứ tự, không xoá / ẩn gì.
+ * hay ảnh nhỏ nào — không đổi thứ tự, không xoá / ẩn gì. Điện thoại xoay ngang thấp (667×320, 640×300): phía trên dải
+ * không đủ chỗ cho cả menu ⋯ nên menu thấp lại và cuộn bên trong, vẫn không đè dải; chạm ⋯ lần nữa chỉ đóng menu.
  * Đặt `E2E_SHOTS=<thư mục>` để lưu ảnh chụp màn hình các bước chính.
  */
 import { join } from "node:path";
-import { type CDPSession, expect, type Page, test } from "@playwright/test";
+import { type CDPSession, expect, type Locator, type Page, test } from "@playwright/test";
 import { fileUrl, WEB_URL } from "./env.ts";
 import { PNG_1PX, runFakeWorker } from "./fake-worker.ts";
 import { apiReadyChapter, blockPanel, docPanel, login, pageThumbs, railButton, state, toolBar } from "./helpers.ts";
@@ -136,6 +137,73 @@ const menuClear = (page: Page) =>
     }
     return bad;
   });
+
+/** Tâm phần tử trên màn. */
+const centerOf = async (el: Locator): Promise<Pt> => {
+  const r = await el.boundingBox();
+  if (!r) throw new Error("no box");
+  return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+};
+
+/**
+ * Mọi request khác GET mà trang gửi đi kể từ lúc gọi, trừ khoá sửa chương (`/lock`: giữ chỗ / gia hạn định kỳ, không
+ * đổi dữ liệu chương).
+ */
+const trackWrites = (page: Page) => {
+  const writes: string[] = [];
+  page.on("request", (r) => {
+    const path = new URL(r.url()).pathname;
+    if (r.method() !== "GET" && !path.endsWith("/lock")) writes.push(`${r.method()} ${path} ${r.postData() ?? ""}`);
+  });
+  return writes;
+};
+
+/**
+ * Menu đang mở thấp hơn nội dung của nó (cuộn bên trong): cuộn bằng ngón tới cuối thì menu vẫn mở, vẫn nằm hẳn trên dải,
+ * mục cuối hiện trọn trong menu và chạm được (không gì đè lên). Trả tên mục cuối.
+ */
+async function scrollMenuToLast(page: Page, cdp: CDPSession) {
+  const menu = page.locator(".cw-ctx-menu");
+  const { scroll, client } = await menu.evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }));
+  expect(scroll, "menu thấp hơn nội dung của nó (phải cuộn bên trong)").toBeGreaterThan(client);
+  const box = await menu.boundingBox();
+  if (!box) throw new Error("no menu");
+  // Vuốt lên từ gần đáy menu, quãng dài hơn phần bị khuất.
+  await cdp.send("Input.synthesizeScrollGesture", {
+    x: Math.round(box.x + box.width / 2),
+    y: Math.round(box.y + box.height - 12),
+    yDistance: -(scroll - client + 40),
+    gestureSourceType: "touch",
+  });
+  await expect.poll(() => menu.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThan(1);
+  await expect(menu).toHaveCount(1);
+  expect(await menuClear(page)).toEqual([]);
+  const last = await page.evaluate(() => {
+    const m = document.querySelector(".cw-ctx-menu")?.getBoundingClientRect();
+    const items = document.querySelectorAll(".cw-ctx-menu > button");
+    const l = items[items.length - 1]?.getBoundingClientRect();
+    if (!m || !l) return null;
+    return {
+      label: items[items.length - 1]?.textContent?.trim() ?? "",
+      inside: l.top >= m.top - 0.5 && l.bottom <= m.bottom + 0.5,
+      at: { x: (l.left + l.right) / 2, y: (l.top + l.bottom) / 2 },
+    };
+  });
+  if (!last) throw new Error("no menu item");
+  expect(last.inside, `"${last.label}" hiện trọn trong menu`).toBe(true);
+  expect(await hitAt(page, last.at)).toBe(last.label);
+  return last.label;
+}
+
+/** Ảnh gốc của chương theo thứ tự ghép: `id:skip`. */
+const sourceFiles = async (page: Page, chapterId: string) =>
+  (
+    (await (await page.request.get(`/api/chapters/${chapterId}`)).json()) as {
+      source_files: { id: string; ord: number; skip: string | null }[];
+    }
+  ).source_files
+    .sort((a, b) => a.ord - b.ord)
+    .map((f) => `${f.id}:${f.skip}`);
 
 /** Chương nháp `count` ảnh (tạo + upload qua API, chưa commit) — màn chương sẽ có nút "Dịch chương". */
 async function draftChapter(page: Page, number: string, count = 1) {
@@ -561,15 +629,7 @@ test("phone: tapping the old spot of a source thumbnail right of the open one 2�
   });
   await login(page);
   const chapterId = await draftChapter(page, "8212", 5);
-  /** Ảnh gốc theo thứ tự ghép: `id:skip`. */
-  const files = async () =>
-    (
-      (await (await page.request.get(`/api/chapters/${chapterId}`)).json()) as {
-        source_files: { id: string; ord: number; skip: string | null }[];
-      }
-    ).source_files
-      .sort((a, b) => a.ord - b.ord)
-      .map((f) => `${f.id}:${f.skip}`);
+  const files = () => sourceFiles(page, chapterId);
   const initial = await files();
   expect(initial).toHaveLength(5);
   expect(initial.every((f) => f.endsWith(":null"))).toBe(true);
@@ -724,6 +784,169 @@ test("phone: double-tapping the old spot of a page thumbnail right of the open o
   expect(writes).toEqual([]);
   expect(pageErrors).toEqual([]);
 });
+
+/**
+ * Chạm 4 lần, cách 450ms, vào cùng một chỗ trên dải (chỗ cũ của ảnh nhỏ bên phải ảnh đang mở): lần 1 mở ảnh đó và ⋯ hiện
+ * đúng chỗ ngón tay, các lần sau rơi vào ⋯ (mở / đóng menu). Sau mỗi lần chạm, dưới ngón tay vẫn là ⋯ chứ không phải mục
+ * menu, và menu (khi mở) không đè dải. Trả số lần thấy menu mở.
+ */
+async function tapSameSpot(page: Page, at: Pt, act: string) {
+  const menu = page.getByRole("menu");
+  let opened = 0;
+  for (let i = 1; i <= 4; i++) {
+    await page.touchscreen.tap(at.x, at.y);
+    // Chờ màn vẽ xong lần chạm rồi mới đo; tổng khoảng cách giữa hai lần chạm vẫn là 450ms.
+    await page.waitForTimeout(100);
+    const what = `lần chạm thứ ${i}`;
+    expect.soft(await hitAt(page, at), what).toBe(act);
+    if (await menu.count()) {
+      opened++;
+      expect.soft(await menuClear(page), what).toEqual([]);
+    }
+    if (i < 4) await page.waitForTimeout(350);
+  }
+  if (await menu.count()) await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  return opened;
+}
+
+/** Sửa tay mọi trang của chương qua API (bản dịch vùng đầu khác bản AI) → menu trang thêm "Bỏ chỉnh sửa tay". */
+async function editEveryPage(page: Page, chapterId: string) {
+  const { pages } = (await (await page.request.get(`/api/chapters/${chapterId}/progress`)).json()) as {
+    pages: { id: string }[];
+  };
+  expect(pages.length).toBeGreaterThan(0);
+  expect((await page.request.post(`/api/chapters/${chapterId}/lock`, { headers })).ok()).toBe(true);
+  for (const { id } of pages) {
+    const detail = (await (await page.request.get(`/api/pages/${id}`)).json()) as {
+      version: number;
+      state: { regions: { translation: string }[] } | null;
+    };
+    const [first, ...rest] = detail.state?.regions ?? [];
+    if (!detail.state || !first) throw new Error(`page ${id} has no region`);
+    const put = await page.request.put(`/api/pages/${id}/state`, {
+      headers: { ...headers, "if-match": `"${detail.version}"` },
+      data: { state: { ...detail.state, regions: [{ ...first, translation: "Sửa tay" }, ...rest] } },
+    });
+    expect(put.ok()).toBe(true);
+  }
+  expect((await page.request.delete(`/api/chapters/${chapterId}/lock`, { headers })).ok()).toBe(true);
+}
+
+// Điện thoại xoay ngang thấp: phía trên dải ảnh nhỏ không đủ chỗ cho cả menu ⋯ (menu ảnh gốc 5 mục, menu trang đã sửa tay
+// 4 mục). Menu phải thấp lại và cuộn bên trong, không bao giờ đè dải hay ⋯.
+for (const [i, vp] of [
+  { width: 667, height: 320 },
+  { width: 640, height: 300 },
+].entries()) {
+  const size = `${vp.width}×${vp.height}`;
+
+  test(`phone landscape ${size}: the source ⋯ menu stays above the strip and scrolls; tapping ⋯ again or one spot 4 times never deletes or reorders an image`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await page.setViewportSize(vp);
+    await login(page);
+    const chapterId = await draftChapter(page, `822${i + 1}`, 5);
+    const initial = await sourceFiles(page, chapterId);
+    await page.goto(`/s/${state.seriesId}/c/${chapterId}`);
+    await expect(page.getByRole("button", { name: "Dịch chương", exact: true })).toBeEnabled({ timeout: 30_000 });
+    const writes = trackWrites(page);
+    const cdp = await page.context().newCDPSession(page);
+    const sources = page.getByRole("complementary", { name: "Danh sách ảnh gốc" });
+    const thumbs = sources.locator(".cw-thumb");
+    const menu = page.getByRole("menu");
+    await expect(thumbs).toHaveCount(5);
+    await expect(thumbs.nth(0)).toHaveAttribute("aria-current", "page");
+    const third = await centerOf(thumbs.nth(2));
+    const more = sources.getByRole("button", { name: "Thao tác ảnh 1", exact: true });
+    const moreAt = await centerOf(more);
+
+    // Mở ⋯ rồi chạm ⋯ lần nữa để đóng: dưới ngón tay vẫn là ⋯ (không phải "Xoá ảnh 1"), menu đóng, không ghi gì.
+    await settle(page);
+    await page.touchscreen.tap(moreAt.x, moreAt.y);
+    await expect(menu).toHaveCount(1);
+    expect(await menuClear(page)).toEqual([]);
+    expect(await hitAt(page, moreAt)).toBe("Thao tác ảnh 1");
+    await shot(page, `phone-landscape-${vp.width}x${vp.height}-source-menu`);
+    await page.touchscreen.tap(moreAt.x, moreAt.y);
+    await expect(menu).toHaveCount(0);
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    expect(writes).toEqual([]);
+
+    // Mở lại: vuốt trong menu tới mục cuối, rồi chạm ⋯ đóng.
+    await page.touchscreen.tap(moreAt.x, moreAt.y);
+    await expect(menu).toHaveCount(1);
+    expect(await scrollMenuToLast(page, cdp)).toBe("Xoá ảnh 1");
+    expect(await hitAt(page, moreAt)).toBe("Thao tác ảnh 1");
+    await page.touchscreen.tap(moreAt.x, moreAt.y);
+    await expect(menu).toHaveCount(0);
+    expect(writes).toEqual([]);
+
+    // Chạm 4 lần cách 450ms vào chỗ cũ của ảnh 3: mở ảnh 3, rồi chỉ mở / đóng menu của nó.
+    expect(await tapSameSpot(page, third, "Thao tác ảnh 3")).toBeGreaterThan(0);
+    await expect(thumbs.nth(2)).toHaveAttribute("aria-current", "page");
+    expect(writes).toEqual([]);
+    expect(await sourceFiles(page, chapterId)).toEqual(initial);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test(`phone landscape ${size}: the page ⋯ menu stays above the strip and scrolls; tapping ⋯ again or one spot 4 times never hides, rescans or retranslates a page`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await page.setViewportSize(vp);
+    await login(page);
+    const chapterId = await apiReadyChapter(page, `823${i + 1}`, { pagesPerSource: 3 });
+    await editEveryPage(page, chapterId);
+    await page.goto(`/s/${state.seriesId}/c/${chapterId}`);
+    await expect(page.locator(".ed-canvas canvas").first()).toBeVisible();
+    const writes = trackWrites(page);
+    const cdp = await page.context().newCDPSession(page);
+    const strip = pageThumbs(page);
+    const thumbs = strip.locator(".cw-thumb");
+    const menu = page.getByRole("menu");
+    await expect(thumbs).toHaveCount(3);
+    await expect(thumbs.nth(0)).toHaveAttribute("aria-current", "page");
+    const second = await centerOf(thumbs.nth(1));
+    const more = strip.getByRole("button", { name: "Thao tác trang 1", exact: true });
+    const moreAt = await centerOf(more);
+
+    await settle(page);
+    await page.touchscreen.tap(moreAt.x, moreAt.y);
+    await expect(page.getByRole("menu", { name: "Trang 1" })).toHaveCount(1);
+    await expect(menu.getByRole("menuitem")).toHaveText([
+      "Dịch lại trang 1",
+      "Quét lại trang 1",
+      "Bỏ chỉnh sửa tay trang 1",
+      "Ẩn trang 1",
+    ]);
+    expect(await menuClear(page)).toEqual([]);
+    expect(await hitAt(page, moreAt)).toBe("Thao tác trang 1");
+    await shot(page, `phone-landscape-${vp.width}x${vp.height}-page-menu`);
+    await page.touchscreen.tap(moreAt.x, moreAt.y);
+    await expect(menu).toHaveCount(0);
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    expect(writes).toEqual([]);
+
+    await page.touchscreen.tap(moreAt.x, moreAt.y);
+    await expect(menu).toHaveCount(1);
+    expect(await scrollMenuToLast(page, cdp)).toBe("Ẩn trang 1");
+    expect(await hitAt(page, moreAt)).toBe("Thao tác trang 1");
+    await page.touchscreen.tap(moreAt.x, moreAt.y);
+    await expect(menu).toHaveCount(0);
+    expect(writes).toEqual([]);
+
+    expect(await tapSameSpot(page, second, "Thao tác trang 2")).toBeGreaterThan(0);
+    await expect(thumbs.nth(1)).toHaveAttribute("aria-current", "page");
+    expect(writes).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+}
 
 /** Chương đã dịch (1 trang 720×1000) + 1 khối to vẽ bằng công cụ Chữ, đã lưu, không chọn gì. */
 async function readyWithBlock(page: Page, number: string, finger: ReturnType<typeof touch>) {

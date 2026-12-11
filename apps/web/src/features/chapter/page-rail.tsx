@@ -6,8 +6,8 @@
  * (page-selection.ts), có chọn → thanh "Dịch N trang · Bỏ chọn" ở đầu cột. Thao tác trang là một menu: nút ⋯ luôn hiện
  * trên trang đang mở, chuột phải (Shift+F10 / phím Menu) mở cùng menu — Dịch / Dịch lại trang, Quét lại trang, Bỏ chỉnh sửa tay (khi khác
  * bản AI), Ẩn trang. Điện thoại: bỏ qua lần bấm ⋯ ngay sau khi nó hiện / dời chỗ (`tap-guard.ts`) và menu mở phía trên dải
- * trang, như dải ảnh gốc. Trang khác chỉ có Ẩn trang; bấm trang ẩn mở menu Khôi phục. Số trang giữ số gốc (ord + 1) — trang
- * ẩn để lại lỗ số, khớp bảng văn bản và Tìm/Thay.
+ * trang (thiếu chỗ thì menu thấp lại và cuộn bên trong), như dải ảnh gốc. Trang khác chỉ có Ẩn trang; bấm trang ẩn
+ * mở menu Khôi phục. Số trang giữ số gốc (ord + 1) — trang ẩn để lại lỗ số, khớp bảng văn bản và Tìm/Thay.
  */
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "../../i18n/t.ts";

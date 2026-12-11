@@ -6,8 +6,8 @@
  * hoặc menu chuột phải (Shift+F10 / phím Menu) khi còn sửa được bộ ảnh (trước khi cắt trang). Điện thoại không có nút góc
  * (vùng chạm 44px của nó sẽ đè lên thumbnail 44px — chạm xem ảnh thành xoá ảnh): ảnh đang mở có nút ⋯ cạnh thumbnail mở
  * cùng menu, như dải trang. ⋯ hiện ở chỗ ảnh nhỏ vừa chạm nên bỏ qua lần bấm ngay sau khi nó hiện / dời chỗ
- * (`tap-guard.ts`), và menu mở phía trên dải, không che ⋯ hay ảnh nhỏ nào. Ảnh bỏ qua mờ đi, lúc
- * cắt trang không ghép chúng. Ảnh đã cắt mép (cắt ở panel Cắt mép của rail trái) có cờ ✂ ở góc thumbnail. Cũng khi còn sửa được: kéo-thả thumbnail (vạch báo chỗ thả), menu "Đưa lên đầu / Lên 1 /
+ * (`tap-guard.ts`), và menu mở phía trên dải, không che ⋯ hay ảnh nhỏ nào (thiếu chỗ thì menu thấp lại và cuộn bên
+ * trong). Ảnh bỏ qua mờ đi, lúc cắt trang không ghép chúng. Ảnh đã cắt mép (cắt ở panel Cắt mép của rail trái) có cờ ✂ ở góc thumbnail. Cũng khi còn sửa được: kéo-thả thumbnail (vạch báo chỗ thả), menu "Đưa lên đầu / Lên 1 /
  * Xuống 1 / Đưa xuống cuối" hoặc Alt+↑/↓ trên thumbnail đang focus để đổi thứ tự ghép. Đang cắt trang → đầu cột hiện
  * bước + đếm ("Đang tải ảnh 3/10"), ảnh được ghép có viền "đang xử lý" và cờ Đã tải / Đang tải / Chờ / Đang xử lý.
  */
