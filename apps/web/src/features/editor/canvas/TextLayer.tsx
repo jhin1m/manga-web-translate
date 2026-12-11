@@ -1,7 +1,8 @@
 /**
  * Lớp chữ của page đang sửa (đặt tại `offset` trên strip chương; `viewport` là toạ độ trong page): box trong vùng
  * nhìn (± lề) + Transformer cho box đang chọn. Kéo/đổi khung ghi vào store khi thả
- * (1 bước undo mỗi thao tác); kích thước mới = khung × scale của Transformer, rồi trả scale về 1.
+ * (1 bước undo mỗi thao tác); kích thước mới = khung × scale của Transformer, rồi trả scale về 1. Ngón thứ hai chạm
+ * giữa chừng (chụm) = huỷ, khối về khung cũ, không ghi gì (`cancel-box-gesture.ts`).
  */
 import type { TextBox } from "@mtl/shared";
 import type Konva from "konva";
@@ -11,6 +12,7 @@ import { moveBox, resizeBox } from "../actions.ts";
 import type { FontKit } from "../fonts.ts";
 import { editorStore, useEditor } from "../store.ts";
 import { COARSE_QUERY, useMedia, usePhone } from "../use-media.ts";
+import { boxGestureCancelling, cancelBoxGestures, duringPinch } from "./cancel-box-gesture.ts";
 import { SELECT_STROKE } from "./colors.ts";
 import { TextBoxNode } from "./TextBoxNode.tsx";
 
@@ -70,9 +72,34 @@ export function TextLayer({
     s.setEditing(id);
   }, []);
 
+  /** Khung khối lúc bắt đầu đổi cỡ / xoay: ngón thứ hai chạm (chụm) thì trả khối về đúng khung này. */
+  const transformFrom = useRef<Konva.NodeConfig | null>(null);
+  const onTransformStart = (e: Konva.KonvaEventObject<Event>) => {
+    const tr = trRef.current;
+    const n = tr?.nodes()[0];
+    transformFrom.current = n
+      ? {
+          x: n.x(),
+          y: n.y(),
+          scaleX: n.scaleX(),
+          scaleY: n.scaleY(),
+          rotation: n.rotation(),
+          skewX: n.skewX(),
+          skewY: n.skewY(),
+        }
+      : null;
+    // Ngón chạm tay nắm khi đã có ngón khác trên canvas (đang chụm): không đổi cỡ.
+    const stage = tr?.getStage();
+    if (stage && duringPinch(e.evt)) cancelBoxGestures(stage);
+  };
   const onTransformEnd = () => {
     const s = editorStore.getState();
     const node = trRef.current?.nodes()[0];
+    if (boxGestureCancelling()) {
+      if (node && transformFrom.current) node.setAttrs(transformFrom.current);
+      trRef.current?.forceUpdate();
+      return;
+    }
     const box = s.doc?.text_boxes.find((b) => b.id === s.selection);
     if (!node || !box || !s.layout) return;
     const w = Math.max(8, box.w * node.scaleX());
@@ -116,6 +143,7 @@ export function TextLayer({
         anchorSize={touch ? 20 : 8}
         rotationSnaps={[0, 90, 180, 270]}
         boundBoxFunc={(oldBox, newBox) => (newBox.width < 8 || newBox.height < 8 ? oldBox : newBox)}
+        onTransformStart={onTransformStart}
         onTransformEnd={onTransformEnd}
       />
     </Layer>

@@ -375,9 +375,12 @@ Desktop (≥ 1200px) giữ bố cục trên. Breakpoint trùng CSS (`chapter-wor
   phần canvas còn lộ (`--cw-cover`). Thanh trên ẩn tên series, chip ngôn ngữ chỉ icon, nút model chỉ icon.
 - **Cảm ứng trên canvas** (`ChapterCanvas.tsx`): 2 ngón = chụm zoom quanh điểm giữa + kéo (đặt cờ đã zoom); 1 ngón ở công cụ
   Chọn kéo nền hoặc khối không kéo được = kéo canvas, chạm nền không di = bỏ chọn; chạm khối = chọn ngay lúc chạm
-  (`onTouchStart`), kéo = di chuyển, chạm đúp = sửa chữ trên ảnh. Chữ / Quét chữ / Tẩy chữ dùng 1 ngón như chuột; ngón thứ
-  hai đặt xuống bỏ nét / khung đang vẽ dở, dừng kéo khối rồi chuyển sang chụm. Màn cảm ứng / điện thoại: tay nắm
-  Transformer 20px, núm xoay cách khung 32px.
+  (`onTouchStart`), kéo = di chuyển, chạm đúp = sửa chữ trên ảnh. Chữ / Quét chữ / Tẩy chữ dùng 1 ngón như chuột. Ngón thứ
+  hai đặt xuống luôn là chụm, kể cả khi ngón đầu nằm trên khối hay tay nắm: bỏ nét / khung đang vẽ dở, huỷ kéo / đổi cỡ
+  khối đang dở hoặc mới sẵn sàng kéo (khối về chỗ cũ, không ghi lịch sử, không tự lưu — `cancel-box-gesture.ts`), trả lại
+  khối đang chọn trước lúc chạm và không mở tấm trượt theo cử chỉ đó. Ngón chạm khối giữa lúc chụm không chọn / kéo khối.
+  Ngón thứ ba bị bỏ qua; nhấc một ngón mà còn ≥ 2 ngón thì chụm tiếp theo cặp mới, không nhảy khung nhìn. Màn cảm ứng /
+  điện thoại: tay nắm Transformer 20px, núm xoay cách khung 32px.
 - E2E: `apps/web/e2e/chapter-editor.mobile.spec.ts` (project `mobile`, chạm / chụm qua CDP `Input.dispatchTouchEvent`);
   `E2E_SHOTS=<thư mục>` lưu ảnh chụp các bước.
 

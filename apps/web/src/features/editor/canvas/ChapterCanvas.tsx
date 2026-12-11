@@ -15,7 +15,9 @@
  *
  * Cảm ứng (điện thoại, tablet): 2 ngón = chụm zoom quanh điểm giữa + kéo; 1 ngón ở công cụ Chọn kéo nền = kéo canvas
  * (chạm không di = bỏ chọn), chạm khối = chọn, kéo khối = di chuyển; công cụ vẽ (Chữ, Quét chữ, Tẩy chữ) dùng 1 ngón
- * như chuột — ngón thứ hai đặt xuống thì bỏ nét / khung đang vẽ dở và chuyển sang chụm.
+ * như chuột. Ngón thứ hai đặt xuống (kể cả khi ngón đầu nằm trên khối / tay nắm) = chụm: bỏ nét / khung đang vẽ dở, huỷ
+ * kéo / đổi cỡ khối (khối về chỗ cũ, không ghi lịch sử) và trả lại khối đang chọn trước lúc chạm. Ngón thứ ba bị bỏ qua;
+ * nhấc một ngón mà còn ≥ 2 ngón thì chụm tiếp theo cặp mới.
  */
 import Konva from "konva";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
@@ -37,6 +39,7 @@ import {
 } from "../page-layout.ts";
 import { editorStore, useEditor, type View } from "../store.ts";
 import { type FlipState, initialFlip, stepFlip } from "../wheel-page-flip.ts";
+import { cancelBoxGestures } from "./cancel-box-gesture.ts";
 import { BrushCursor, MaskLayer } from "./MaskLayer.tsx";
 import { OcrConfirmBar, OcrOverlay, type PageRect } from "./OcrSelect.tsx";
 import { PageSlot, type SlotImages, type SlotProcessing } from "./PageSlot.tsx";
@@ -110,6 +113,8 @@ export const ChapterCanvas = memo(function ChapterCanvas(props: {
   } | null>(null);
   /** Ngón đang chạm canvas (pointerId → toạ độ trong khung). */
   const touches = useRef(new Map<number, Pt>());
+  /** Khối đang chọn lúc ngón đầu chạm: ngón đầu chạm khối là chọn nó, thành chụm thì trả lại lựa chọn này. */
+  const selectedAtTouch = useRef<string | null>(null);
   const [fitted, setFitted] = useState(false);
   const flip = useRef<FlipState>(initialFlip);
   const flipping = useRef(false);
@@ -121,6 +126,20 @@ export const ChapterCanvas = memo(function ChapterCanvas(props: {
   const ph = active?.height ?? 0;
   const page = useMemo(() => ({ w: pw, h: ph }), [pw, ph]);
   const content = contentBox(page, split);
+
+  // Toạ độ ngón theo sự kiện gốc (pha capture, trước Konva): lúc khối đang kéo / đổi cỡ Konva bỏ pointermove của Stage,
+  // đọc qua Stage thì toạ độ ngón đầu cũ đi và mốc chụm lệch (khung nhìn giật khi ngón thứ hai chạm).
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== "touch" || !touches.current.has(e.pointerId)) return;
+      const r = el.getBoundingClientRect();
+      touches.current.set(e.pointerId, { x: e.clientX - r.left, y: e.clientY - r.top });
+    };
+    el.addEventListener("pointermove", move, true);
+    return () => el.removeEventListener("pointermove", move, true);
+  }, []);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -312,19 +331,15 @@ export const ChapterCanvas = memo(function ChapterCanvas(props: {
     return { x: ev.clientX - (r?.left ?? 0), y: ev.clientY - (r?.top ?? 0) };
   };
 
-  /** Ngón thứ hai chạm: bỏ việc ngón đầu đang làm dở rồi chụm zoom. */
-  const startPinch = (stage: Konva.Stage) => {
-    const g = gesture.current;
-    const s = editorStore.getState();
-    if (g?.kind === "paint") s.setMask({ strokes: s.mask.strokes.slice(0, -1) });
-    if (g?.kind === "rect") setDraft(null);
-    for (const n of stage.find(".text-box")) if (n.isDragging()) n.stopDrag();
-    for (const n of stage.find("Transformer"))
-      if (n instanceof Konva.Transformer && n.isTransforming()) n.stopTransform();
+  /** Đặt mốc chụm theo 2 ngón đầu còn chạm và khung nhìn hiện tại: khung nhìn không nhảy khi tập ngón đổi. */
+  const anchorPinch = () => {
     const [a, b] = [...touches.current.values()];
-    if (!a || !b) return;
+    if (!a || !b) {
+      gesture.current = null;
+      return;
+    }
     const m = mid(a, b);
-    const v = s.view;
+    const v = editorStore.getState().view;
     gesture.current = {
       kind: "pinch",
       sx: m.x,
@@ -335,6 +350,17 @@ export const ChapterCanvas = memo(function ChapterCanvas(props: {
     };
   };
 
+  /** Ngón thứ hai (hoặc thứ ba) chạm: bỏ việc ngón đầu đang làm dở rồi chụm zoom. */
+  const startPinch = (stage: Konva.Stage) => {
+    const g = gesture.current;
+    const s = editorStore.getState();
+    if (g?.kind === "paint") s.setMask({ strokes: s.mask.strokes.slice(0, -1) });
+    if (g?.kind === "rect") setDraft(null);
+    cancelBoxGestures(stage);
+    if (editorStore.getState().selection !== selectedAtTouch.current) s.select(selectedAtTouch.current);
+    anchorPinch();
+  };
+
   const onDown = (e: Konva.KonvaEventObject<PointerEvent>) => {
     const stage = e.target.getStage();
     const p = stage?.getPointerPosition();
@@ -342,8 +368,8 @@ export const ChapterCanvas = memo(function ChapterCanvas(props: {
     const touch = e.evt.pointerType === "touch";
     if (touch) {
       touches.current.set(e.evt.pointerId, local(e.evt));
-      if (touches.current.size === 2) return startPinch(stage);
-      if (touches.current.size > 2) return;
+      if (touches.current.size === 1) selectedAtTouch.current = editorStore.getState().selection;
+      else return startPinch(stage);
     }
     const s = editorStore.getState();
     const base = { sx: p.x, sy: p.y, start: view, from: toPage(p) };
@@ -381,8 +407,6 @@ export const ChapterCanvas = memo(function ChapterCanvas(props: {
   };
 
   const onMove = (e: Konva.KonvaEventObject<PointerEvent>) => {
-    if (e.evt.pointerType === "touch" && touches.current.has(e.evt.pointerId))
-      touches.current.set(e.evt.pointerId, local(e.evt));
     const g = gesture.current;
     const p = e.target.getStage()?.getPointerPosition();
     if (!g || !p) return;
@@ -411,9 +435,11 @@ export const ChapterCanvas = memo(function ChapterCanvas(props: {
   const onUp = (e?: Konva.KonvaEventObject<PointerEvent>) => {
     if (e?.evt.pointerType === "touch") {
       touches.current.delete(e.evt.pointerId);
-      // Chụm xong: ngón còn lại không kéo tiếp (tránh khung nhìn giật theo ngón đó).
+      // Chụm xong: ngón còn lại không kéo tiếp (tránh khung nhìn giật theo ngón đó). Còn ≥ 2 ngón (ngón thứ ba): chụm
+      // tiếp theo cặp mới, mốc mới.
       if (gesture.current?.kind === "pinch") {
-        if (touches.current.size < 2) gesture.current = null;
+        if (touches.current.size >= 2) anchorPinch();
+        else gesture.current = null;
         return;
       }
     }
