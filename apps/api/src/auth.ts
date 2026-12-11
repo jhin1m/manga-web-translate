@@ -12,6 +12,10 @@ const defaultIsSignupEnabled = async () => isSignupOpen();
 
 let signUpQueue: Promise<unknown> = Promise.resolve();
 
+/** Chỉ POST mới tạo được tài khoản. GET/HEAD không có body để đọc trước, để router trả 404 như thường. */
+const isSignUp = (req: Request): boolean =>
+  req.method === "POST" && new URL(req.url).pathname.replace(/\/+$/, "").endsWith("/sign-up/email");
+
 /**
  * Khi có trần tài khoản, đăng ký chạy lần lượt: bước đếm và bước tạo user không nguyên tử, chạy song song thì nhiều
  * request cùng thấy còn suất. API chạy 1 process nên hàng đợi trong bộ nhớ là đủ. Body đọc hết TRƯỚC khi xếp hàng để
@@ -129,9 +133,7 @@ export const createAuth = ({
   });
   const handle = instance.handler;
   instance.handler = (req: Request) =>
-    env.SIGNUP_MAX_USERS !== undefined && new URL(req.url).pathname.includes("/sign-up/email")
-      ? oneSignUpAtATime(req, handle)
-      : handle(req);
+    env.SIGNUP_MAX_USERS !== undefined && isSignUp(req) ? oneSignUpAtATime(req, handle) : handle(req);
   return instance;
 };
 

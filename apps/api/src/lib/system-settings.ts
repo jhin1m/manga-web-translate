@@ -1,6 +1,6 @@
 import { type DbLike, systemSettings, user } from "@mtl/db";
 import { type AiSlots, type PipelineSettings, resolvePipelineSettings } from "@mtl/shared";
-import { count, eq, notInArray, sql } from "drizzle-orm";
+import { and, count, eq, isNull, notInArray, sql } from "drizzle-orm";
 import { env } from "../env.ts";
 import { normalizeEmail } from "../middleware/admin.ts";
 
@@ -94,7 +94,10 @@ export function effectiveLimits(): EffectiveLimits {
 /** Đăng ký công khai đang mở thật sự: bật + đủ 2 hạn mức (fail-closed). */
 export const isSignupOpen = (): boolean => effectiveLimits().signupOpen;
 
-/** Đã đủ `SIGNUP_MAX_USERS` tài khoản (không tính email thuộc ADMIN_EMAILS). Không đặt trần = không bao giờ đủ. */
+/**
+ * Đã đủ `SIGNUP_MAX_USERS` tài khoản. Không tính email thuộc ADMIN_EMAILS và tài khoản bị khoá (admin khoá tài khoản
+ * rác là trả lại suất). Không đặt trần = không bao giờ đủ.
+ */
 export async function isSignupFull(t: DbLike): Promise<boolean> {
   const max = env.SIGNUP_MAX_USERS;
   if (max === undefined) return false;
@@ -102,7 +105,9 @@ export async function isSignupFull(t: DbLike): Promise<boolean> {
   const [row] = await t
     .select({ n: count() })
     .from(user)
-    .where(admins.length > 0 ? notInArray(sql`lower(trim(${user.email}))`, admins) : undefined);
+    .where(
+      and(isNull(user.disabledAt), admins.length > 0 ? notInArray(sql`lower(trim(${user.email}))`, admins) : undefined),
+    );
   return (row?.n ?? 0) >= max;
 }
 

@@ -106,8 +106,8 @@ const Env = z
      */
     SIGNUP_ENABLED: flag,
     /**
-     * Trần số tài khoản khi mở đăng ký (không tính email thuộc ADMIN_EMAILS). Đủ trần → đăng ký qua web trả
-     * SIGNUP_LIMIT_REACHED; `pnpm create-user` không bị chặn. Không đặt = không giới hạn.
+     * Trần số tài khoản khi mở đăng ký (không tính email thuộc ADMIN_EMAILS và tài khoản bị khoá). Đủ trần → đăng ký
+     * qua web trả SIGNUP_LIMIT_REACHED; `pnpm create-user` không bị chặn. Không đặt = không giới hạn.
      */
     SIGNUP_MAX_USERS: blank(z.coerce.number().int().positive().optional()),
     /**
