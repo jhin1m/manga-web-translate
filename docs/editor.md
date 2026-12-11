@@ -365,8 +365,13 @@ Desktop (≥ 1200px) giữ bố cục trên. Breakpoint trùng CSS (`chapter-wor
     thấp đi chứ không bị che; cao tối đa 50% (Văn bản 62%) phần màn còn thấy. Thu bằng × hoặc kéo đầu tấm xuống ≥ 72px
     (hoặc vuốt nhanh, `sheetShouldClose`). Tấm trượt mở thì dải trang ẩn. Ô nhập trong tấm 16px (Safari iOS không tự phóng).
   - Cột trang / cột ảnh gốc thành dải ảnh 44×60 cuộn ngang. Nút ⋯ (vùng chạm 44px) nằm cạnh phải ảnh đang mở, không đè lên
-    ảnh nhỏ nào, nên chạm vào ảnh nhỏ luôn là mở ảnh đó. ⋯ mở menu trang, hoặc menu ảnh gốc (Xoá / Khôi phục ảnh, đổi thứ
-    tự) khi chương còn nháp; không cần chuột phải. Dải ảnh gốc không có nút xoá ở góc từng ảnh như desktop / tablet.
+    ảnh nhỏ nào, nên chạm một lần vào ảnh nhỏ luôn mở ảnh đó. ⋯ mở menu trang, hoặc menu ảnh gốc (Xoá / Khôi phục ảnh, đổi
+    thứ tự) khi chương còn nháp; không cần chuột phải. Dải ảnh gốc không có nút xoá ở góc từng ảnh như desktop / tablet.
+  - Chạm liên tiếp vào ảnh nhỏ: đổi ảnh đang mở thì các ảnh nhỏ nằm giữa ảnh cũ và ảnh mới dời 48px, nên khi chạm ảnh nhỏ
+    bên phải ảnh đang mở, ⋯ hiện đúng chỗ ngón tay vừa chạm. Hai chốt chặn để chạm đúp / chạm ba không thành lệnh của menu:
+    lần bấm ⋯ bằng ngón hoặc chuột trong 400ms sau khi nút vừa hiện hay dời chỗ bị bỏ qua (`tap-guard.ts`; bàn phím không
+    bị chặn), và menu của dải ảnh (⋯, nhấn giữ) luôn mở phía trên dải (`ContextMenu keepClear`), không che ⋯ hay ảnh nhỏ
+    nào. Vì vậy chạm thêm vào chỗ cũ chỉ đóng menu, không đổi thứ tự, xoá ảnh hay quét lại / ẩn trang.
   - Chọn khối bằng chạm mở panel khối sau cửa sổ chạm đúp (`Konva.dblClickWindow`), để chạm đúp sửa chữ trên ảnh không trượt
     khối khi canvas thấp đi. `chapterStore.followSelection` bật: mỗi lần khung canvas đổi cỡ (tấm trượt, bàn phím) khối đang
     chọn được cuộn cho lộ ra.

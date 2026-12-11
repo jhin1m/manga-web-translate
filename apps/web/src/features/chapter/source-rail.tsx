@@ -5,7 +5,8 @@
  * truy cập + tooltip, không chữ dưới thumbnail. Xoá / Khôi phục ảnh bằng nút góc thumbnail (hiện khi rê chuột / focus)
  * hoặc menu chuột phải (Shift+F10 / phím Menu) khi còn sửa được bộ ảnh (trước khi cắt trang). Điện thoại không có nút góc
  * (vùng chạm 44px của nó sẽ đè lên thumbnail 44px — chạm xem ảnh thành xoá ảnh): ảnh đang mở có nút ⋯ cạnh thumbnail mở
- * cùng menu, như dải trang. Ảnh bỏ qua mờ đi, lúc
+ * cùng menu, như dải trang. ⋯ hiện ở chỗ ảnh nhỏ vừa chạm nên bỏ qua lần bấm ngay sau khi nó hiện / dời chỗ
+ * (`tap-guard.ts`), và menu mở phía trên dải, không che ⋯ hay ảnh nhỏ nào. Ảnh bỏ qua mờ đi, lúc
  * cắt trang không ghép chúng. Ảnh đã cắt mép (cắt ở panel Cắt mép của rail trái) có cờ ✂ ở góc thumbnail. Cũng khi còn sửa được: kéo-thả thumbnail (vạch báo chỗ thả), menu "Đưa lên đầu / Lên 1 /
  * Xuống 1 / Đưa xuống cuối" hoặc Alt+↑/↓ trên thumbnail đang focus để đổi thứ tự ghép. Đang cắt trang → đầu cột hiện
  * bước + đếm ("Đang tải ảnh 3/10"), ảnh được ghép có viền "đang xử lý" và cờ Đã tải / Đang tải / Chờ / Đang xử lý.
@@ -22,6 +23,7 @@ import {
   sourceCounts,
   sourceLabel,
 } from "./source-rail-model.ts";
+import { useTapGuard } from "./tap-guard.ts";
 import { ThumbFlagBadge, type ThumbFlagTone } from "./thumb-flag.tsx";
 import { MoreIcon, TrashIcon, UndoIcon } from "./tool-icons.tsx";
 
@@ -48,6 +50,7 @@ export const SourceRail = memo(function SourceRail(props: {
 }) {
   const { t, tp } = useT();
   const phone = usePhone();
+  const guard = useTapGuard(phone);
   const { total, skipped } = sourceCounts(props.items);
   const ingest = props.ingest;
   // Vị trí trong các ảnh không bỏ qua = thứ tự worker tải khi cắt trang.
@@ -223,6 +226,7 @@ export const SourceRail = memo(function SourceRail(props: {
               )}
               {props.editable && phone && on && (
                 <button
+                  ref={guard.ref}
                   type="button"
                   className="cw-thumb-act"
                   data-always
@@ -230,6 +234,8 @@ export const SourceRail = memo(function SourceRail(props: {
                   aria-haspopup="menu"
                   aria-expanded={menu?.item.id === it.id}
                   onClick={(e) => {
+                    // Chạm đúp vào ảnh nhỏ bên phải ảnh đang mở: lần chạm sau rơi vào ⋯ vừa hiện ở đó.
+                    if (guard.ignore(e)) return;
                     const anchor = e.currentTarget;
                     // Bấm lại nút khi menu của nó đang mở = đóng.
                     setMenu((m) => (m?.anchor === anchor ? null : { item: it, at: menuAtElement(anchor), anchor }));
@@ -247,6 +253,7 @@ export const SourceRail = memo(function SourceRail(props: {
         <ContextMenu
           at={menu.at}
           anchor={menu.anchor}
+          keepClear={phone ? menu.anchor.closest<HTMLElement>(".cw-thumbs") : null}
           label={t("chapter.sourceRail.image", { n: menu.item.n })}
           items={[
             ...moveItems(menu.item.id),
