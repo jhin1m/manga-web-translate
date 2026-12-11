@@ -43,8 +43,8 @@ async function expectFits(page: Page) {
 
 /**
  * Nút / ô / chip bấm được nhỏ hơn 44px trên cả trang (cách đo như `smallTargets` của app-screens.mobile.spec.ts, thêm
- * link và mục menu): ô nhập chỉ xét chiều cao. Ô dịch trong bảng Văn bản (textarea, dòng ảo cao cố định) không tính, như
- * spec kia. Kèm chữ trạng thái lưu trên thanh trên lúc đo (cùng một lần đọc).
+ * link, mục menu và textarea): ô nhập chỉ xét chiều cao. Kèm chữ trạng thái lưu trên thanh trên lúc đo (cùng một lần
+ * đọc).
  */
 const smallTargets = (page: Page) =>
   page.evaluate(() => {
@@ -55,12 +55,13 @@ const smallTargets = (page: Page) =>
       "a",
       "[role=menuitem]",
       'input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="color"])',
+      "textarea",
     ].join(",");
     const small: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>(sel)) {
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === "hidden") continue;
-      const field = el.matches("input, select");
+      const field = el.matches("input, select, textarea");
       if (r.height < 44 || (!field && r.width < 44)) {
         const name = (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40);
         small.push(`${el.tagName.toLowerCase()} "${name}" ${Math.round(r.width)}×${Math.round(r.height)}`);
@@ -346,6 +347,22 @@ test("phone: translate, select, edit, move and resize a block by touch, use ever
   await expect(doc.getByRole("tablist")).toBeVisible();
   await expect(page.getByLabel("Bản dịch trang 1 vùng 1", { exact: true })).toBeVisible();
   await expectPhoneFits(page);
+  // Bảng Văn bản: dòng ảo cao theo ô Dịch 44px — ô nằm gọn trong dòng, dòng sau bắt đầu đúng chỗ dòng trước hết.
+  const tableRows = await doc.locator(".cw-tbody .cw-tr").evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect();
+      const t = el.querySelector("textarea")?.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, ta: t ? { top: t.top, bottom: t.bottom, h: t.height } : null };
+    }),
+  );
+  expect(tableRows.length).toBeGreaterThan(1);
+  for (const [i, row] of tableRows.entries()) {
+    expect(row.ta?.h).toBeGreaterThanOrEqual(44);
+    expect(row.ta?.top).toBeGreaterThanOrEqual(row.top);
+    expect(row.ta?.bottom).toBeLessThanOrEqual(row.bottom);
+    const next = tableRows[i + 1];
+    if (next) expect(next.top).toBeCloseTo(row.bottom, 0);
+  }
   await shot(page, "phone-07-text-sheet");
   // Kéo đầu tấm trượt xuống = thu (đo sau khi tấm trượt đã trượt lên xong).
   await doc.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
