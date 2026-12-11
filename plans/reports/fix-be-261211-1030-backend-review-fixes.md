@@ -74,7 +74,7 @@ Cả ba đã ghi hoặc suy ra được từ `phase-07-prod.md`; khi đo lô 200
 
 ## Phát hiện ngoài phạm vi
 
-- `.env.example`: chú thích vẫn ghi "Production: giữ false tới khi có xác thực email + hạn mức dung lượng", và chú thích `SIGNUP_MAX_USERS` chưa nói tài khoản bị khoá không tính. Nên sửa cho khớp docs.
+- `.env.example`: chú thích đăng ký còn cũ. Đã sửa cho khớp `docs/deployment-guide.md` sau khi điều phối cho phép (chỉ đổi chú thích, không đổi giá trị).
 - Runbook beta ở repo private: nếu có ghi "tài khoản bị khoá vẫn tính vào trần" hoặc hướng dẫn xoá user bằng SQL để nhả suất thì cần cập nhật (tôi không mở repo đó).
 
 ## Dọn dẹp
