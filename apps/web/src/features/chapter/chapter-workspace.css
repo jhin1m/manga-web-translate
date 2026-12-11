@@ -227,8 +227,9 @@
 .cw-toolbtn:focus-visible .cw-tip {
   display: flex;
 }
-/* Màn cảm ứng giữ :hover sau khi chạm — tooltip chỉ hiện theo chuột thật, không đè lên panel vừa mở. */
-@media (hover: hover) {
+/* Màn chỉ có cảm ứng giữ :hover sau khi chạm — tooltip chỉ hiện khi có chuột, không đè lên panel vừa mở. `any-hover`
+   (không phải `hover`): laptop cảm ứng có chuột mà trình duyệt báo con trỏ chính là ngón tay vẫn có tooltip như trước. */
+@media (any-hover: hover) {
   .cw-toolbtn:hover .cw-tip {
     display: flex;
   }
