@@ -5,15 +5,18 @@
  * page và cuộn canvas tới (bỏ chọn); ⌘-click (macOS) / Ctrl-click / Shift-click = chọn trang để dịch riêng
  * (page-selection.ts), có chọn → thanh "Dịch N trang · Bỏ chọn" ở đầu cột. Thao tác trang là một menu: nút ⋯ luôn hiện
  * trên trang đang mở, chuột phải (Shift+F10 / phím Menu) mở cùng menu — Dịch / Dịch lại trang, Quét lại trang, Bỏ chỉnh sửa tay (khi khác
- * bản AI), Ẩn trang. Trang khác chỉ có Ẩn trang; bấm trang ẩn mở menu Khôi phục. Số trang giữ số gốc (ord + 1) — trang
+ * bản AI), Ẩn trang. Điện thoại: bỏ qua lần bấm ⋯ ngay sau khi nó hiện / dời chỗ (`tap-guard.ts`) và menu mở phía trên dải
+ * trang, như dải ảnh gốc. Trang khác chỉ có Ẩn trang; bấm trang ẩn mở menu Khôi phục. Số trang giữ số gốc (ord + 1) — trang
  * ẩn để lại lỗ số, khớp bảng văn bản và Tìm/Thay.
  */
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "../../i18n/t.ts";
+import { usePhone } from "../editor/use-media.ts";
 import type { PageImage, ProgressPage } from "./api.ts";
 import { ContextMenu, isMenuKey, type MenuAt, type MenuItem, menuAtElement } from "./context-menu.tsx";
 import { selectablePage } from "./page-selection.ts";
 import { thumbAria, thumbFlag, thumbMark, thumbTitle } from "./page-status.ts";
+import { useTapGuard } from "./tap-guard.ts";
 import { ThumbFlagBadge } from "./thumb-flag.tsx";
 import { MoreIcon } from "./tool-icons.tsx";
 
@@ -47,6 +50,8 @@ export const PageRail = memo(function PageRail(props: {
   onResetEdits(page: ProgressPage): void;
 }) {
   const { t, tp } = useT();
+  const phone = usePhone();
+  const guard = useTapGuard(phone);
   const [menu, setMenu] = useState<{ page: ProgressPage; at: MenuAt; anchor: HTMLElement } | null>(null);
   const all = useMemo(
     () => [...props.pages, ...props.hidden].sort((a, b) => a.ord - b.ord),
@@ -198,6 +203,7 @@ export const PageRail = memo(function PageRail(props: {
               {flag && <ThumbFlagBadge glyph={flag.glyph} tone={flag.tone} text={flag.text} />}
               {on && !p.skipped && (
                 <button
+                  ref={guard.ref}
                   type="button"
                   className="cw-thumb-act"
                   data-always
@@ -206,6 +212,8 @@ export const PageRail = memo(function PageRail(props: {
                   aria-expanded={menu?.page.id === p.id}
                   title={t("chapter.pageRail.actionsTitle")}
                   onClick={(e) => {
+                    // Chạm đúp vào trang bên phải trang đang mở: lần chạm sau rơi vào ⋯ vừa hiện ở đó.
+                    if (guard.ignore(e)) return;
                     const anchor = e.currentTarget;
                     // Bấm lại nút khi menu của nó đang mở = đóng.
                     setMenu((m) => (m?.anchor === anchor ? null : { page: p, at: menuAtElement(anchor), anchor }));
@@ -222,6 +230,7 @@ export const PageRail = memo(function PageRail(props: {
         <ContextMenu
           at={menu.at}
           anchor={menu.anchor}
+          keepClear={phone ? menu.anchor.closest<HTMLElement>(".cw-thumbs") : null}
           label={t("chapter.pageRail.menuLabel", { page: menu.page.ord + 1 })}
           items={menuItems(menu.page)}
           onClose={() => setMenu(null)}

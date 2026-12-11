@@ -1,7 +1,8 @@
 /**
  * Menu nổi dùng chung (chuột phải thumbnail trang / ảnh gốc, menu "⋯" thanh trên): `div role="menu"` vị trí fixed tại
  * `at` (kẹp trong viewport), focus mục đầu bật được, ↑/↓/Home/End di chuyển, Esc / Tab / bấm ngoài / cuộn / đổi cỡ cửa
- * sổ → đóng. Esc và chọn mục trả focus về `anchor` (phần tử mở menu).
+ * sổ → đóng. Esc và chọn mục trả focus về `anchor` (phần tử mở menu). `keepClear`: menu không được đè lên phần tử đó (dải
+ * ảnh nhỏ trên điện thoại) — không đủ chỗ phía dưới thì lật lên ngay trên nó.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CheckIcon } from "./tool-icons.tsx";
@@ -35,6 +36,11 @@ export function ContextMenu(props: {
   anchor?: HTMLElement | null;
   /** Neo theo cạnh phải của `at` (menu "⋯" sát mép phải thanh trên). */
   alignRight?: boolean;
+  /**
+   * Vùng menu không được đè lên: dải ảnh nhỏ chứa nút mở menu (điện thoại). Đè lên dải là che chính nút ⋯ và các ảnh
+   * nhỏ, lần chạm sau vào đó thành bấm mục menu (đổi thứ tự, ẩn trang, quét lại…).
+   */
+  keepClear?: HTMLElement | null;
   onClose(): void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -51,11 +57,12 @@ export function ContextMenu(props: {
     if (!el) return;
     const { width, height } = el.getBoundingClientRect();
     const x = props.alignRight ? props.at.x - width : props.at.x;
-    setPos({
-      left: Math.max(8, Math.min(x, innerWidth - width - 8)),
-      top: Math.max(8, Math.min(props.at.y, innerHeight - height - 8)),
-    });
-  }, [props.at, props.alignRight]);
+    let top = Math.max(8, Math.min(props.at.y, innerHeight - height - 8));
+    // Không đủ chỗ phía dưới (bị kẹp lên) hoặc mở ngay trong vùng cần tránh → lật lên trên vùng đó.
+    const keep = props.keepClear?.getBoundingClientRect();
+    if (keep && top < keep.bottom && top + height > keep.top) top = Math.max(8, keep.top - height - 4);
+    setPos({ left: Math.max(8, Math.min(x, innerWidth - width - 8)), top });
+  }, [props.at, props.alignRight, props.keepClear]);
 
   // Focus mục đầu sau khi menu đã đặt chỗ (lúc đo còn `visibility: hidden` → chưa focus được).
   const placed = pos !== null;
