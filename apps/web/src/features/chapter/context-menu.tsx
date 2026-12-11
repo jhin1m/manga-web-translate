@@ -1,8 +1,9 @@
 /**
  * Menu nổi dùng chung (chuột phải thumbnail trang / ảnh gốc, menu "⋯" thanh trên): `div role="menu"` vị trí fixed tại
  * `at` (kẹp trong viewport), focus mục đầu bật được, ↑/↓/Home/End di chuyển, Esc / Tab / bấm ngoài / cuộn / đổi cỡ cửa
- * sổ → đóng. Esc và chọn mục trả focus về `anchor` (phần tử mở menu). `keepClear`: menu không được đè lên phần tử đó (dải
- * ảnh nhỏ trên điện thoại) — không đủ chỗ phía dưới thì lật lên ngay trên nó.
+ * sổ → đóng. Esc và chọn mục trả focus về `anchor` (phần tử mở menu). `keepClear`: menu không bao giờ đè lên phần tử đó
+ * (dải ảnh nhỏ trên điện thoại) — không đủ chỗ phía dưới thì lật lên ngay trên nó; phía trên cũng thiếu chỗ (điện thoại
+ * xoay ngang) thì menu thấp lại vừa phần trống phía trên và cuộn bên trong.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CheckIcon } from "./tool-icons.tsx";
@@ -29,6 +30,9 @@ export const menuAtElement = (el: HTMLElement): MenuAt => {
 export const isMenuKey = (e: { key: string; shiftKey: boolean }) =>
   e.key === "ContextMenu" || (e.shiftKey && e.key === "F10");
 
+/** Menu thấp hơn nội dung: cuộn bên trong; cuộn tới cuối không kéo trang theo (cuộn ngoài menu là đóng menu). */
+const scrollBox = (maxHeight: number) => ({ maxHeight, overflowY: "auto", overscrollBehavior: "contain" }) as const;
+
 export function ContextMenu(props: {
   at: MenuAt;
   items: MenuItem[];
@@ -44,7 +48,7 @@ export function ContextMenu(props: {
   onClose(): void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const [pos, setPos] = useState<{ left: number; top: number; maxHeight?: number } | null>(null);
   const { onClose, anchor } = props;
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -55,13 +59,22 @@ export function ContextMenu(props: {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const { width, height } = el.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const width = r.width;
+    // Cao đủ mọi mục, kể cả khi lần đo trước đã giới hạn chiều cao (phần bị cuộn khuất = scrollHeight − clientHeight).
+    const height = r.height + el.scrollHeight - el.clientHeight;
     const x = props.alignRight ? props.at.x - width : props.at.x;
     let top = Math.max(8, Math.min(props.at.y, innerHeight - height - 8));
-    // Không đủ chỗ phía dưới (bị kẹp lên) hoặc mở ngay trong vùng cần tránh → lật lên trên vùng đó.
+    let maxHeight: number | undefined;
+    // Không đủ chỗ phía dưới (bị kẹp lên) hoặc mở ngay trong vùng cần tránh → lật lên trên vùng đó. Phía trên cũng không
+    // đủ chỗ (điện thoại xoay ngang) → menu thấp lại vừa phần trống phía trên và cuộn bên trong, không bao giờ đè vùng đó.
     const keep = props.keepClear?.getBoundingClientRect();
-    if (keep && top < keep.bottom && top + height > keep.top) top = Math.max(8, keep.top - height - 4);
-    setPos({ left: Math.max(8, Math.min(x, innerWidth - width - 8)), top });
+    if (keep && top < keep.bottom && top + height > keep.top) {
+      const room = Math.max(0, keep.top - 4 - 8);
+      if (height > room) maxHeight = room;
+      top = keep.top - 4 - Math.min(height, room);
+    }
+    setPos({ left: Math.max(8, Math.min(x, innerWidth - width - 8)), top, maxHeight });
   }, [props.at, props.alignRight, props.keepClear]);
 
   // Focus mục đầu sau khi menu đã đặt chỗ (lúc đo còn `visibility: hidden` → chưa focus được).
@@ -116,7 +129,11 @@ export function ContextMenu(props: {
       role="menu"
       aria-label={props.label}
       tabIndex={-1}
-      style={pos ? { left: pos.left, top: pos.top } : { left: props.at.x, top: props.at.y, visibility: "hidden" }}
+      style={
+        !pos
+          ? { left: props.at.x, top: props.at.y, visibility: "hidden" }
+          : { left: pos.left, top: pos.top, ...(pos.maxHeight !== undefined && scrollBox(pos.maxHeight)) }
+      }
       onKeyDown={(e) => {
         if (e.key === "ArrowDown") move(1);
         else if (e.key === "ArrowUp") move(-1);
