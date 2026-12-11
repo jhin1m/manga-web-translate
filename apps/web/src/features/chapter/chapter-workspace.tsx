@@ -326,17 +326,31 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
     },
     [session.session, setError],
   );
-  // Khối được chọn ngay lúc nhấn chuột (có thể đang bắt đầu kéo): panel đè lên canvas ngay lúc đó sẽ chắn con trỏ giữa
-  // chừng kéo, và cuộn lộ khối làm khối lệch khỏi chỗ thả. Đang nhấn chuột thì hoãn tới khi nhả.
-  const pointerDown = useRef(false);
+  // Khối được chọn ngay lúc nhấn chuột / chạm (có thể đang bắt đầu kéo): panel đè lên canvas (tấm trượt trên điện thoại)
+  // mở ngay lúc đó sẽ chắn con trỏ / đổi cỡ khung canvas giữa chừng kéo, và cuộn lộ khối làm khối lệch khỏi chỗ thả →
+  // hoãn tới khi nhả hết. `pointers`: pointer đang nhấn; `canvasTouches`: ngón đang chạm canvas; `multiTouch`: lần nhấn
+  // này đã có ≥ 2 ngón trên canvas (chụm) — không mở panel theo nó.
+  const pointers = useRef(new Set<number>());
+  const canvasTouches = useRef(new Set<number>());
+  const multiTouch = useRef(false);
   // Panel khối vừa thu vì đổi sang công cụ khác (Chữ, Tẩy…): phím V về Chọn mở lại nó. Thu bằng × / Esc thì V không mở.
   const collapsedByTool = useRef(false);
   useEffect(() => {
-    const down = () => {
-      pointerDown.current = true;
+    const down = (e: PointerEvent) => {
+      // Pointer chính = lần nhấn mới (chuột, hoặc ngón đầu khi không ngón nào đang chạm): bỏ dấu cũ lỡ kẹt lại.
+      if (e.isPrimary) {
+        pointers.current.clear();
+        canvasTouches.current.clear();
+        multiTouch.current = false;
+      }
+      pointers.current.add(e.pointerId);
+      if (e.pointerType === "touch" && e.target instanceof Element && e.target.closest(".ed-canvas"))
+        canvasTouches.current.add(e.pointerId);
+      if (canvasTouches.current.size > 1) multiTouch.current = true;
     };
-    const up = () => {
-      pointerDown.current = false;
+    const up = (e: PointerEvent) => {
+      pointers.current.delete(e.pointerId);
+      canvasTouches.current.delete(e.pointerId);
     };
     addEventListener("pointerdown", down, true);
     addEventListener("pointerup", up, true);
@@ -354,6 +368,7 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
   // cụ có thanh phụ cũng thu panel khi hết nội dung. Chọn khối cũng đặt dòng bảng tương ứng thành dòng hiện tại (bảng cuộn
   // tới); bỏ chọn → bỏ dòng hiện tại, trừ dòng không có box (vùng chưa có khung: chọn từ bảng).
   useEffect(() => {
+    const pressed = () => pointers.current.size > 0;
     const openToolPanel = () => {
       const s = editorStore.getState();
       if (
@@ -368,18 +383,37 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
     const cancelPending = () => {
       clearTimeout(pending);
       pending = undefined;
+      removeEventListener("pointerup", afterRelease);
+      removeEventListener("pointercancel", afterRelease);
     };
-    const openAfterPointer = () => {
+    /** Đang nhấn: mở khi nhả hết pointer; lần nhấn có ≥ 2 ngón (chụm) hoặc bị huỷ thì không mở. */
+    const waitRelease = () => {
+      addEventListener("pointerup", afterRelease);
+      addEventListener("pointercancel", afterRelease);
+    };
+    function afterRelease(e: PointerEvent) {
+      if (pressed()) return;
+      cancelPending();
+      if (!multiTouch.current && e.type === "pointerup") openSoon();
+    }
+    // Hết cửa sổ nhấp / chạm đúp mà lại đang nhấn hoặc kéo khối (chạm chọn rồi kéo ngay): mở lúc này sẽ đổi khung canvas
+    // dưới ngón → đợi nhả.
+    const openWhenIdle = () => {
+      pending = undefined;
+      if (pressed() || Konva.isDragging() || Konva.isTransforming()) waitRelease();
+      else openToolPanel();
+    };
+    const openSoon = () => {
       cancelPending();
       // Điện thoại: tấm trượt mở ra làm canvas thấp đi → khối dưới thấp bị cuộn lên, lần chạm thứ hai của chạm đúp
       // (sửa chữ trên ảnh) trượt khối → luôn đợi hết cửa sổ chạm đúp.
       if (phoneRef.current) {
-        pending = setTimeout(openToolPanel, Konva.dblClickWindow);
+        pending = setTimeout(openWhenIdle, Konva.dblClickWindow);
         return;
       }
       const root = document.querySelector(".cw");
       const w = (root && Number.parseFloat(getComputedStyle(root).getPropertyValue("--cw-overlay-w"))) || 272;
-      if (selectionUnderCover(w)) pending = setTimeout(openToolPanel, Konva.dblClickWindow);
+      if (selectionUnderCover(w)) pending = setTimeout(openWhenIdle, Konva.dblClickWindow);
       else openToolPanel();
     };
     const unsub = editorStore.subscribe((s, prev) => {
@@ -391,7 +425,7 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
       const reselected = s.reselects > prev.reselects || (backToSelect && collapsedByTool.current);
       if (backToSelect) collapsedByTool.current = false;
       if (reselected && (s.selection || hasBlock.current) && panelRef.current === null) {
-        if (pointerDown.current) addEventListener("pointerup", openAfterPointer, { once: true });
+        if (pressed()) waitRelease();
         else openToolPanel();
       }
       if ((s.editing && !prev.editing) || s.selection !== prev.selection) cancelPending();
@@ -400,7 +434,7 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
           setCurrent((c) => (rowsRef.current.find((r) => r.key === c)?.boxId ? null : c));
         } else {
           if (panelRef.current === null && s.tool === "select") {
-            if (pointerDown.current) addEventListener("pointerup", openAfterPointer, { once: true });
+            if (pressed()) waitRelease();
             else openToolPanel();
           }
           const box = s.doc.text_boxes.find((b) => b.id === s.selection);
@@ -1311,7 +1345,7 @@ function Workspace({ seriesId, chapterId, page: searchPage, drawer: searchDrawer
     if (!overlay) return;
     // Khối vừa chọn có thể đang bắt đầu kéo: cuộn giữa chừng làm khối lệch khỏi chỗ thả → đợi nhả chuột.
     const schedule = () => {
-      if (pointerDown.current) addEventListener("pointerup", revealSelection, { once: true });
+      if (pointers.current.size > 0) addEventListener("pointerup", revealSelection, { once: true });
       else revealSelection();
     };
     schedule();

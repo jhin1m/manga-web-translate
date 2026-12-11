@@ -12,14 +12,28 @@ export const COARSE_QUERY = "(pointer: coarse)";
 /** `matchMedia` không có (môi trường test không DOM) → coi như không khớp. */
 export const matches = (query: string) => typeof matchMedia === "function" && matchMedia(query).matches;
 
-export function useMedia(query: string): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
+/**
+ * Hàm đăng ký theo từng query, giữ nguyên qua các lần render: `useSyncExternalStore` nhận hàm mới thì huỷ rồi đăng ký lại
+ * (và tạo `matchMedia` mới) mỗi lần render — canvas render lại theo từng khung kéo / chụm.
+ */
+const subscribers = new Map<string, (onChange: () => void) => () => void>();
+export const mediaSubscriber = (query: string) => {
+  let sub = subscribers.get(query);
+  if (!sub) {
+    sub = (onChange) => {
       if (typeof matchMedia !== "function") return () => {};
       const m = matchMedia(query);
       m.addEventListener("change", onChange);
       return () => m.removeEventListener("change", onChange);
-    },
+    };
+    subscribers.set(query, sub);
+  }
+  return sub;
+};
+
+export function useMedia(query: string): boolean {
+  return useSyncExternalStore(
+    mediaSubscriber(query),
     () => matches(query),
     () => false,
   );

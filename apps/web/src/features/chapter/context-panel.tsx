@@ -46,11 +46,15 @@ export function ContextPanel(props: {
   const done = useRef(0);
   const drag = useRef<{ id: number; y: number; t: number; dy: number } | null>(null);
   const { focus, open } = props;
-  // Thu bằng đường khác giữa lúc kéo (×, Esc) → bỏ dấu kéo dở để lần mở sau không lệch.
+  // Thu bằng đường khác giữa lúc kéo (×, Esc, bỏ chọn) → bỏ dấu kéo dở (vị trí và `transition: none` lúc kéo) để lần
+  // mở sau không lệch và còn hiệu ứng trả về.
   useEffect(() => {
     if (open) return;
     drag.current = null;
-    if (ref.current) ref.current.style.transform = "";
+    if (ref.current) {
+      ref.current.style.transform = "";
+      ref.current.style.transition = "";
+    }
   }, [open]);
 
   const onGrab = (e: ReactPointerEvent<HTMLElement>) => {

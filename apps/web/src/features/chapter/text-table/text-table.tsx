@@ -18,9 +18,12 @@ import type { FontKit } from "../../editor/fonts.ts";
 import { boxOverflows } from "../../editor/measure.ts";
 import { TextField } from "../../editor/panels/TextField.tsx";
 import { editorStore, useEditor } from "../../editor/store.ts";
+import { usePhone } from "../../editor/use-media.ts";
 import { buildRows, FLAG_LABEL, KIND_LABEL, type Row, type TableFilter } from "./rows.ts";
 
+/** Cao dòng ảo; điện thoại: ô Dịch cao 44px (vùng chạm ngón tay, CSS `.cw-tr textarea`) + lề 4px trên dưới. */
 const ROW_H = 40;
+const ROW_H_PHONE = 52;
 
 /**
  * Dòng của cả chương: page active đọc `editorStore.doc`, page khác đọc cache; nhớ theo object state. `ignore` = chữ bỏ
@@ -111,11 +114,12 @@ export function TextTable(props: {
   const scrollRef = useRef<HTMLDivElement>(null);
   const focusedKey = useRef<string | null>(null);
   const indexOf = useMemo(() => new Map(rows.map((r, i) => [r.key, i])), [rows]);
+  const rowH = usePhone() ? ROW_H_PHONE : ROW_H;
 
   const virt = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => ROW_H,
+    estimateSize: () => rowH,
     overscan: 8,
     getItemKey: (i) => rows[i]?.key ?? i,
     // Dòng đang focus luôn render (cuộn xa bằng chuột không unmount textarea đang gõ).
@@ -129,6 +133,14 @@ export function TextTable(props: {
       return out;
     },
   });
+
+  // Qua lại breakpoint điện thoại (xoay máy, đổi cỡ cửa sổ): virtualizer không tự tính lại vị trí dòng theo cao mới.
+  const sizedFor = useRef(rowH);
+  useEffect(() => {
+    if (sizedFor.current === rowH) return;
+    sizedFor.current = rowH;
+    virt.measure();
+  }, [rowH, virt]);
 
   // Dòng hiện tại đổi từ ngoài bảng (canvas, Tìm/Thay) → cuộn bảng tới dòng đó.
   useEffect(() => {
@@ -194,7 +206,7 @@ export function TextTable(props: {
                 data-row={r.key}
                 className={cls.join(" ")}
                 title={t("chapter.textTable.rowTitle", { page: r.ord + 1, index: r.index, kind: KIND_LABEL[r.kind] })}
-                style={{ transform: `translateY(${v.start}px)`, height: ROW_H }}
+                style={{ transform: `translateY(${v.start}px)`, height: rowH }}
                 onClick={(e) => {
                   if (!(e.target instanceof HTMLTextAreaElement)) onPick(r);
                 }}
