@@ -52,3 +52,14 @@ test("signing up with an existing email reveals nothing; the wrong password just
   await expect(page).toHaveURL(/\/login$/);
   await ctx.close();
 });
+
+test("a full beta replaces the sign-up form with a notice", async ({ browser }) => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.route("**/api/auth/signup-status", (route) => route.fulfill({ json: { signup: "full" } }));
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Đăng ký" }).click();
+  await expect(page.getByRole("status")).toHaveText(/^Đã đủ suất dùng thử\./);
+  await expect(page.getByLabel("Mật khẩu")).toHaveCount(0);
+  await ctx.close();
+});

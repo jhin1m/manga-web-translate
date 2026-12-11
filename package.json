@@ -23,7 +23,8 @@
     "test": "pnpm -r test",
     "worker-token": "pnpm --filter @mtl/api exec tsx ../../scripts/worker-token.ts",
     "jobs": "pnpm --filter @mtl/api jobs",
-    "budget-resume": "pnpm --filter @mtl/api exec tsx ../../scripts/budget-resume.ts"
+    "budget-resume": "pnpm --filter @mtl/api exec tsx ../../scripts/budget-resume.ts",
+    "cost-report": "pnpm --filter @mtl/api exec tsx ../../scripts/cost-report.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

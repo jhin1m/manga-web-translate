@@ -106,6 +106,11 @@ const Env = z
      */
     SIGNUP_ENABLED: flag,
     /**
+     * Trần số tài khoản khi mở đăng ký (không tính email thuộc ADMIN_EMAILS và tài khoản bị khoá). Đủ trần → đăng ký
+     * qua web trả SIGNUP_LIMIT_REACHED; `pnpm create-user` không bị chặn. Không đặt = không giới hạn.
+     */
+    SIGNUP_MAX_USERS: blank(z.coerce.number().int().positive().optional()),
+    /**
      * Hạn mức chi phí mỗi người dùng mỗi ngày UTC (USD, mọi chi phí của user: LLM + GPU). Vượt → endpoint LLM 402,
      * job LLM fail `quota_exceeded`. 0 = chặn mọi job LLM; không đặt = không giới hạn.
      */

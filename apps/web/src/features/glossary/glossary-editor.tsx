@@ -213,7 +213,7 @@ export function GlossaryEditor({ scope }: { scope: GlossaryScope }) {
           {tNode("glossary.editor.emptyHint", { columns: <span className="mono">source_term,target_term</span> })}
         </div>
       ) : (
-        <table className="data">
+        <table className="data table-stack">
           <thead>
             <tr>
               <th>{t("glossary.editor.source")}</th>
@@ -227,28 +227,28 @@ export function GlossaryEditor({ scope }: { scope: GlossaryScope }) {
             {entries.map((e) =>
               editing?.id === e.id ? (
                 <tr key={e.id}>
-                  <td>
+                  <td data-label={t("glossary.editor.source")}>
                     <input
                       aria-label={t("glossary.editor.source")}
                       value={editing.v.source_term}
                       onChange={(x) => setEditing({ id: e.id, v: { ...editing.v, source_term: x.target.value } })}
                     />
                   </td>
-                  <td>
+                  <td data-label={t("glossary.editor.target")}>
                     <input
                       aria-label={t("glossary.editor.target")}
                       value={editing.v.target_term}
                       onChange={(x) => setEditing({ id: e.id, v: { ...editing.v, target_term: x.target.value } })}
                     />
                   </td>
-                  <td>
+                  <td data-label={t("glossary.editor.note")}>
                     <input
                       aria-label={t("glossary.editor.note")}
                       value={editing.v.note}
                       onChange={(x) => setEditing({ id: e.id, v: { ...editing.v, note: x.target.value } })}
                     />
                   </td>
-                  <td>
+                  <td data-label={t("glossary.editor.colCase")}>
                     <input
                       type="checkbox"
                       aria-label={t("glossary.editor.caseSensitiveAria")}
@@ -256,7 +256,7 @@ export function GlossaryEditor({ scope }: { scope: GlossaryScope }) {
                       onChange={(x) => setEditing({ id: e.id, v: { ...editing.v, case_sensitive: x.target.checked } })}
                     />
                   </td>
-                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                  <td className="rule-actions">
                     <button type="button" className="btn-primary" onClick={() => save.mutate(editing)}>
                       {t("common.save")}
                     </button>{" "}
@@ -271,10 +271,14 @@ export function GlossaryEditor({ scope }: { scope: GlossaryScope }) {
                     {e.source_term}
                     {e.origin === "ai" && <AiTag />}
                   </td>
-                  <td>{e.target_term}</td>
-                  <td className="muted">{e.note}</td>
-                  <td>{e.case_sensitive ? t("glossary.editor.caseYes") : ""}</td>
-                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                  <td data-label={t("glossary.editor.target")}>{e.target_term}</td>
+                  <td className="muted" data-label={t("glossary.editor.note")}>
+                    {e.note}
+                  </td>
+                  <td data-label={t("glossary.editor.colCase")}>
+                    {e.case_sensitive ? t("glossary.editor.caseYes") : ""}
+                  </td>
+                  <td className="rule-actions">
                     <button
                       type="button"
                       className="btn-ghost"

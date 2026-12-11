@@ -3,13 +3,17 @@
  * (52×72): thumbnail từng ảnh theo thứ tự upload + số, hiện ngay khi thả file (Blob local). Bấm = xem ảnh đó ở canvas.
  * Trạng thái (Đã xoá / Credit · tự bỏ / Đang tải / Tải lỗi / Chưa tải / Có thể là credit) = cờ ở góc thumbnail + tên
  * truy cập + tooltip, không chữ dưới thumbnail. Xoá / Khôi phục ảnh bằng nút góc thumbnail (hiện khi rê chuột / focus)
- * hoặc menu chuột phải (Shift+F10 / phím Menu) khi còn sửa được bộ ảnh (trước khi cắt trang); ảnh bỏ qua mờ đi, lúc
- * cắt trang không ghép chúng. Ảnh đã cắt mép (cắt ở panel Cắt mép của rail trái) có cờ ✂ ở góc thumbnail. Cũng khi còn sửa được: kéo-thả thumbnail (vạch báo chỗ thả), menu "Đưa lên đầu / Lên 1 /
+ * hoặc menu chuột phải (Shift+F10 / phím Menu) khi còn sửa được bộ ảnh (trước khi cắt trang). Điện thoại không có nút góc
+ * (vùng chạm 44px của nó sẽ đè lên thumbnail 44px — chạm xem ảnh thành xoá ảnh): ảnh đang mở có nút ⋯ cạnh thumbnail mở
+ * cùng menu, như dải trang. ⋯ hiện ở chỗ ảnh nhỏ vừa chạm nên bỏ qua lần bấm ngay sau khi nó hiện / dời chỗ
+ * (`tap-guard.ts`), và menu mở phía trên dải, không che ⋯ hay ảnh nhỏ nào (thiếu chỗ thì menu thấp lại và cuộn bên
+ * trong). Ảnh bỏ qua mờ đi, lúc cắt trang không ghép chúng. Ảnh đã cắt mép (cắt ở panel Cắt mép của rail trái) có cờ ✂ ở góc thumbnail. Cũng khi còn sửa được: kéo-thả thumbnail (vạch báo chỗ thả), menu "Đưa lên đầu / Lên 1 /
  * Xuống 1 / Đưa xuống cuối" hoặc Alt+↑/↓ trên thumbnail đang focus để đổi thứ tự ghép. Đang cắt trang → đầu cột hiện
  * bước + đếm ("Đang tải ảnh 3/10"), ảnh được ghép có viền "đang xử lý" và cờ Đã tải / Đang tải / Chờ / Đang xử lý.
  */
 import { memo, useEffect, useRef, useState } from "react";
 import { useT } from "../../i18n/t.ts";
+import { usePhone } from "../editor/use-media.ts";
 import { ContextMenu, isMenuKey, type MenuAt, type MenuItem, menuAtElement } from "./context-menu.tsx";
 import {
   type IngestView,
@@ -19,8 +23,9 @@ import {
   sourceCounts,
   sourceLabel,
 } from "./source-rail-model.ts";
+import { useTapGuard } from "./tap-guard.ts";
 import { ThumbFlagBadge, type ThumbFlagTone } from "./thumb-flag.tsx";
-import { TrashIcon, UndoIcon } from "./tool-icons.tsx";
+import { MoreIcon, TrashIcon, UndoIcon } from "./tool-icons.tsx";
 
 const FLAG_GLYPH: Record<string, { glyph: string; tone: ThumbFlagTone }> = {
   danger: { glyph: "×", tone: "danger" },
@@ -44,6 +49,8 @@ export const SourceRail = memo(function SourceRail(props: {
   onMove(id: string, to: number): void;
 }) {
   const { t, tp } = useT();
+  const phone = usePhone();
+  const guard = useTapGuard(phone);
   const { total, skipped } = sourceCounts(props.items);
   const ingest = props.ingest;
   // Vị trí trong các ảnh không bỏ qua = thứ tự worker tải khi cắt trang.
@@ -95,7 +102,8 @@ export const SourceRail = memo(function SourceRail(props: {
   useEffect(() => {
     if (!props.activeId) return;
     const el = listRef.current?.querySelector<HTMLElement>(`[data-source="${props.activeId}"]`);
-    el?.scrollIntoView?.({ block: "nearest" });
+    // `inline`: dải trang cuộn ngang trên điện thoại.
+    el?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [props.activeId]);
 
   return (
@@ -204,7 +212,7 @@ export const SourceRail = memo(function SourceRail(props: {
                   {it.n}
                 </span>
               </button>
-              {props.editable && (
+              {props.editable && !phone && (
                 <button
                   type="button"
                   className="cw-thumb-act"
@@ -216,6 +224,26 @@ export const SourceRail = memo(function SourceRail(props: {
                   {it.skip ? <UndoIcon size={14} /> : <TrashIcon size={14} />}
                 </button>
               )}
+              {props.editable && phone && on && (
+                <button
+                  ref={guard.ref}
+                  type="button"
+                  className="cw-thumb-act"
+                  data-always
+                  aria-label={t("chapter.sourceRail.actionsAria", { n: it.n })}
+                  aria-haspopup="menu"
+                  aria-expanded={menu?.item.id === it.id}
+                  onClick={(e) => {
+                    // Chạm đúp vào ảnh nhỏ bên phải ảnh đang mở: lần chạm sau rơi vào ⋯ vừa hiện ở đó.
+                    if (guard.ignore(e)) return;
+                    const anchor = e.currentTarget;
+                    // Bấm lại nút khi menu của nó đang mở = đóng.
+                    setMenu((m) => (m?.anchor === anchor ? null : { item: it, at: menuAtElement(anchor), anchor }));
+                  }}
+                >
+                  <MoreIcon size={16} />
+                </button>
+              )}
               {tag && flag && <ThumbFlagBadge glyph={flag.glyph} tone={flag.tone} text={tag.label} />}
             </div>
           );
@@ -225,6 +253,7 @@ export const SourceRail = memo(function SourceRail(props: {
         <ContextMenu
           at={menu.at}
           anchor={menu.anchor}
+          keepClear={phone ? menu.anchor.closest<HTMLElement>(".cw-thumbs") : null}
           label={t("chapter.sourceRail.image", { n: menu.item.n })}
           items={[
             ...moveItems(menu.item.id),

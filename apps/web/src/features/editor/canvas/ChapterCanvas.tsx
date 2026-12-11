@@ -12,6 +12,12 @@
  * Cuộn = cuộn trong page; cuộn tiếp khi đã ở mép dưới/trên = sang trang sau/trước (`wheel-page-flip.ts`, trượt nhẹ
  * ~200ms, tắt khi `prefers-reduced-motion`; xuống thì vào đầu trang mới, lên thì vào cuối trang mới); Ctrl/Cmd+cuộn = zoom quanh con trỏ; Space giữ (hoặc chuột giữa) + kéo = kéo canvas.
  * Sửa chữ = textarea HTML phủ lên box.
+ *
+ * Cảm ứng (điện thoại, tablet): 2 ngón = chụm zoom quanh điểm giữa + kéo; 1 ngón ở công cụ Chọn kéo nền = kéo canvas
+ * (chạm không di = bỏ chọn), chạm khối = chọn, kéo khối = di chuyển; công cụ vẽ (Chữ, Quét chữ, Tẩy chữ) dùng 1 ngón
+ * như chuột. Ngón thứ hai đặt xuống (kể cả khi ngón đầu nằm trên khối / tay nắm) = chụm: bỏ nét / khung đang vẽ dở, huỷ
+ * kéo / đổi cỡ khối (khối về chỗ cũ, không ghi lịch sử) và trả lại khối đang chọn trước lúc chạm. Ngón thứ ba bị bỏ qua;
+ * nhấc một ngón mà còn ≥ 2 ngón thì chụm tiếp theo cặp mới.
  */
 import Konva from "konva";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
@@ -33,6 +39,7 @@ import {
 } from "../page-layout.ts";
 import { editorStore, useEditor, type View } from "../store.ts";
 import { type FlipState, initialFlip, stepFlip } from "../wheel-page-flip.ts";
+import { cancelBoxGestures } from "./cancel-box-gesture.ts";
 import { BrushCursor, MaskLayer } from "./MaskLayer.tsx";
 import { OcrConfirmBar, OcrOverlay, type PageRect } from "./OcrSelect.tsx";
 import { PageSlot, type SlotImages, type SlotProcessing } from "./PageSlot.tsx";
@@ -41,6 +48,17 @@ import { TextLayer } from "./TextLayer.tsx";
 
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 4;
+/** Ngón tay di quá chừng này (px) thì là kéo, không còn là chạm. */
+const TAP_SLOP = 8;
+
+type Pt = { x: number; y: number };
+const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
+const mid = (a: Pt, b: Pt) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+
+/** Chạm trúng khối kéo được hoặc tay nắm của Transformer: Konva lo kéo / đổi cỡ, canvas không kéo theo. */
+const ownsTouch = (target: Konva.Node) =>
+  target.getParent() instanceof Konva.Transformer ||
+  !!target.findAncestor((n: Konva.Node) => n.name() === "text-box" && n.draggable(), true);
 
 const normRect = (a: { x: number; y: number }, b: { x: number; y: number }): PageRect => ({
   x: Math.min(a.x, b.x),
@@ -82,12 +100,21 @@ export const ChapterCanvas = memo(function ChapterCanvas(props: {
   const [proposal, setProposal] = useState<PageRect | null>(null);
   const [space, setSpace] = useState(false);
   const gesture = useRef<{
-    kind: "pan" | "rect" | "paint";
+    kind: "pan" | "rect" | "paint" | "pinch";
     sx: number;
     sy: number;
     start: View;
     from: { x: number; y: number };
+    /** Chụm: khoảng cách hai ngón lúc bắt đầu. */
+    d0?: number;
+    /** Kéo nền bằng ngón: chạm không di (`!moved`) = bỏ chọn khối. */
+    tap?: boolean;
+    moved?: boolean;
   } | null>(null);
+  /** Ngón đang chạm canvas (pointerId → toạ độ trong khung). */
+  const touches = useRef(new Map<number, Pt>());
+  /** Khối đang chọn lúc ngón đầu chạm: ngón đầu chạm khối là chọn nó, thành chụm thì trả lại lựa chọn này. */
+  const selectedAtTouch = useRef<string | null>(null);
   const [fitted, setFitted] = useState(false);
   const flip = useRef<FlipState>(initialFlip);
   const flipping = useRef(false);
@@ -99,6 +126,20 @@ export const ChapterCanvas = memo(function ChapterCanvas(props: {
   const ph = active?.height ?? 0;
   const page = useMemo(() => ({ w: pw, h: ph }), [pw, ph]);
   const content = contentBox(page, split);
+
+  // Toạ độ ngón theo sự kiện gốc (pha capture, trước Konva): lúc khối đang kéo / đổi cỡ Konva bỏ pointermove của Stage,
+  // đọc qua Stage thì toạ độ ngón đầu cũ đi và mốc chụm lệch (khung nhìn giật khi ngón thứ hai chạm).
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== "touch" || !touches.current.has(e.pointerId)) return;
+      const r = el.getBoundingClientRect();
+      touches.current.set(e.pointerId, { x: e.clientX - r.left, y: e.clientY - r.top });
+    };
+    el.addEventListener("pointermove", move, true);
+    return () => el.removeEventListener("pointermove", move, true);
+  }, []);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -284,10 +325,52 @@ export const ChapterCanvas = memo(function ChapterCanvas(props: {
     else setView({ ...view, x: view.x - deltaX, y: view.y - deltaY });
   };
 
+  /** Toạ độ trong khung canvas của một pointer (nhiều ngón: không dựa vào con trỏ chung của Stage). */
+  const local = (ev: PointerEvent): Pt => {
+    const r = wrapRef.current?.getBoundingClientRect();
+    return { x: ev.clientX - (r?.left ?? 0), y: ev.clientY - (r?.top ?? 0) };
+  };
+
+  /** Đặt mốc chụm theo 2 ngón đầu còn chạm và khung nhìn hiện tại: khung nhìn không nhảy khi tập ngón đổi. */
+  const anchorPinch = () => {
+    const [a, b] = [...touches.current.values()];
+    if (!a || !b) {
+      gesture.current = null;
+      return;
+    }
+    const m = mid(a, b);
+    const v = editorStore.getState().view;
+    gesture.current = {
+      kind: "pinch",
+      sx: m.x,
+      sy: m.y,
+      start: v,
+      from: screenToPage(m, v),
+      d0: Math.max(1, dist(a, b)),
+    };
+  };
+
+  /** Ngón thứ hai (hoặc thứ ba) chạm: bỏ việc ngón đầu đang làm dở rồi chụm zoom. */
+  const startPinch = (stage: Konva.Stage) => {
+    const g = gesture.current;
+    const s = editorStore.getState();
+    if (g?.kind === "paint") s.setMask({ strokes: s.mask.strokes.slice(0, -1) });
+    if (g?.kind === "rect") setDraft(null);
+    cancelBoxGestures(stage);
+    if (editorStore.getState().selection !== selectedAtTouch.current) s.select(selectedAtTouch.current);
+    anchorPinch();
+  };
+
   const onDown = (e: Konva.KonvaEventObject<PointerEvent>) => {
     const stage = e.target.getStage();
     const p = stage?.getPointerPosition();
     if (!stage || !p) return;
+    const touch = e.evt.pointerType === "touch";
+    if (touch) {
+      touches.current.set(e.evt.pointerId, local(e.evt));
+      if (touches.current.size === 1) selectedAtTouch.current = editorStore.getState().selection;
+      else return startPinch(stage);
+    }
     const s = editorStore.getState();
     const base = { sx: p.x, sy: p.y, start: view, from: toPage(p) };
     // Cột Gốc khi chia đôi chỉ để xem: kéo = kéo canvas.
@@ -297,13 +380,14 @@ export const ChapterCanvas = memo(function ChapterCanvas(props: {
     }
     if (e.evt.button !== 0) return;
     if (tool === "select") {
-      if (
-        e.target === stage ||
-        e.target.getLayer()?.listening() === false ||
-        e.target.getParent()?.listening() === false
-      ) {
-        s.select(null);
+      const empty =
+        e.target === stage || e.target.getLayer()?.listening() === false || e.target.getParent()?.listening() === false;
+      // Ngón tay không có cuộn chuột: kéo nền (hoặc khối không kéo được) = kéo canvas; chạm nền không di = bỏ chọn.
+      if (touch && !ownsTouch(e.target)) {
+        gesture.current = { kind: "pan", ...base, tap: empty };
+        return;
       }
+      if (empty) s.select(null);
       return;
     }
     if (s.readOnly || !active) return;
@@ -326,7 +410,18 @@ export const ChapterCanvas = memo(function ChapterCanvas(props: {
     const g = gesture.current;
     const p = e.target.getStage()?.getPointerPosition();
     if (!g || !p) return;
-    if (g.kind === "pan") return setView({ ...g.start, x: g.start.x + p.x - g.sx, y: g.start.y + p.y - g.sy });
+    if (g.kind === "pinch") {
+      const [a, b] = [...touches.current.values()];
+      if (!a || !b || !g.d0) return;
+      const m = mid(a, b);
+      const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, (g.start.scale * dist(a, b)) / g.d0));
+      if (Math.abs(scale - g.start.scale) > 0.01) chapterStore.getState().setZoomed(true);
+      return setView({ scale, x: m.x - g.from.x * scale, y: m.y - g.from.y * scale });
+    }
+    if (g.kind === "pan") {
+      if (Math.abs(p.x - g.sx) + Math.abs(p.y - g.sy) > TAP_SLOP) g.moved = true;
+      return setView({ ...g.start, x: g.start.x + p.x - g.sx, y: g.start.y + p.y - g.sy });
+    }
     const at = toPage(p);
     if (g.kind === "rect") return setDraft(normRect(g.from, at));
     const s = editorStore.getState();
@@ -337,9 +432,20 @@ export const ChapterCanvas = memo(function ChapterCanvas(props: {
     s.setMask({ strokes });
   };
 
-  const onUp = () => {
+  const onUp = (e?: Konva.KonvaEventObject<PointerEvent>) => {
+    if (e?.evt.pointerType === "touch") {
+      touches.current.delete(e.evt.pointerId);
+      // Chụm xong: ngón còn lại không kéo tiếp (tránh khung nhìn giật theo ngón đó). Còn ≥ 2 ngón (ngón thứ ba): chụm
+      // tiếp theo cặp mới, mốc mới.
+      if (gesture.current?.kind === "pinch") {
+        if (touches.current.size >= 2) anchorPinch();
+        else gesture.current = null;
+        return;
+      }
+    }
     const g = gesture.current;
     gesture.current = null;
+    if (g?.kind === "pan" && g.tap && !g.moved) editorStore.getState().select(null);
     if (g?.kind !== "rect" || !draft || !active) return;
     setDraft(null);
     const s = editorStore.getState();
@@ -381,6 +487,7 @@ export const ChapterCanvas = memo(function ChapterCanvas(props: {
           onPointerMove={onMove}
           onPointerUp={onUp}
           onPointerLeave={onUp}
+          onPointerCancel={onUp}
         >
           {active && (
             <Layer listening={false}>

@@ -49,6 +49,11 @@ export type ChapterState = {
   box: Size;
   /** Bề ngang mép trái canvas đang bị panel đè (px màn hình; 0 = không panel đè) — khung nhìn được lệch chừng đó để lộ khối sát mép trái. */
   cover: number;
+  /**
+   * Khung canvas co giãn theo tấm trượt / bàn phím ảo (điện thoại): mỗi lần khung nhìn bị đặt lại theo khung thì cuộn
+   * lộ khối đang chọn kể cả khi không có panel đè (`cover` = 0).
+   */
+  followSelection: boolean;
   /** Người dùng đã tự zoom → đổi page giữ zoom; chưa → mỗi page vừa khung theo chính nó. */
   zoomed: boolean;
   viewMode: ViewMode;
@@ -66,6 +71,7 @@ export type ChapterActions = {
   setActive(pageId: string | null): void;
   setBox(box: Size): void;
   setCover(cover: number): void;
+  setFollowSelection(on: boolean): void;
   setZoomed(zoomed: boolean): void;
   /**
    * Khung nhìn mở trang của page active: không `scale` = "Vừa khung" (bỏ cờ đã zoom); có `scale` (VD 1 = 100%) = đầu
@@ -83,6 +89,7 @@ const initial = (chapterId: string | null): ChapterState => ({
   activePageId: null,
   box: { w: 0, h: 0 },
   cover: 0,
+  followSelection: false,
   zoomed: false,
   viewMode: "translated",
   holdOriginal: false,
@@ -110,7 +117,8 @@ const samePages = (a: PageMeta[], b: PageMeta[]) =>
 export function createChapterStore() {
   return createStore<ChapterState & ChapterActions>()((set, get) => ({
     ...initial(null),
-    reset: (chapterId) => set(initial(chapterId)),
+    // `followSelection` thuộc về màn (cỡ màn hình), không thuộc chương → giữ qua lần đổi chương.
+    reset: (chapterId) => set({ ...initial(chapterId), followSelection: get().followSelection }),
     setPages: (pages) => {
       if (samePages(get().pages, pages)) return;
       set({ pages });
@@ -172,6 +180,9 @@ export function createChapterStore() {
       const next = clampView(e.view, c, s.box, c.x);
       if (next.x !== e.view.x || next.y !== e.view.y) e.setView(next);
     },
+    setFollowSelection: (followSelection) => {
+      if (get().followSelection !== followSelection) set({ followSelection });
+    },
     setZoomed: (zoomed) => set({ zoomed }),
     fitView: (scale) => {
       const s = get();
@@ -218,13 +229,14 @@ export function revealRect(pageId: string, rect: { y: number; h: number }, margi
 }
 
 /**
- * Panel đè mép trái canvas (`cover` > 0): cuộn để khối đang chọn của page active lộ ra khỏi panel. Gọi lại sau mọi
- * lần khung nhìn bị đặt lại theo khung (đổi cỡ khung, vừa khung, chia đôi) vì chúng căn lại trang mà không biết panel.
+ * Panel đè mép trái canvas (`cover` > 0) hoặc khung canvas co giãn theo tấm trượt / bàn phím (`followSelection`, điện
+ * thoại): cuộn để khối đang chọn của page active lộ ra. Gọi lại sau mọi lần khung nhìn bị đặt lại theo khung (đổi cỡ
+ * khung, vừa khung, chia đôi) vì chúng căn lại trang mà không biết panel.
  */
 export function revealSelection() {
   const s = editorStore.getState();
   const cs = chapterStore.getState();
-  if (cs.cover <= 0) return;
+  if (cs.cover <= 0 && !cs.followSelection) return;
   const box = s.selection ? s.doc?.text_boxes.find((b) => b.id === s.selection) : undefined;
   const meta = cs.pages.find((p) => p.id === cs.activePageId);
   if (!box || !meta || s.pageId !== meta.id) return;

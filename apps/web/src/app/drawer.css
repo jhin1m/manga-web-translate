@@ -25,7 +25,8 @@
   right: auto;
   bottom: auto;
   transform: translate(-50%, -50%);
-  width: min(880px, calc(100vw - 32px));
+  /* Bề ngang tối đa theo nội dung: modal con đặt `--modal-width` (cài đặt dịch 620px, tạo series 560px). */
+  width: min(var(--modal-width, 880px), calc(100vw - 32px));
   max-height: calc(100vh - 64px);
   border: 1px solid var(--c-line-strong);
   border-radius: var(--radius);
@@ -124,4 +125,39 @@
   font-size: var(--fs-xs);
   line-height: 18px;
   text-align: center;
+}
+
+/* Điện thoại: drawer và modal chiếm cả màn (bám bốn mép vùng nhìn thấy nên đáy không bị thanh địa chỉ che). */
+@media (max-width: 767px) {
+  .drawer,
+  .drawer.modal {
+    inset: 0;
+    width: 100%;
+    max-height: none;
+    transform: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .drawer-head {
+    padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-4);
+  }
+  .drawer-body {
+    padding: var(--sp-4);
+  }
+  .drawer-foot {
+    padding: var(--sp-2) var(--sp-4);
+  }
+  /* Trang phía sau không cuộn theo ngón tay khi drawer / modal đang chiếm màn. */
+  html:has(.drawer-scrim) {
+    overflow: hidden;
+  }
+}
+
+/* Cảm ứng: link ở đầu mục danh sách (VD tên chương trong Hoạt động) đủ cao để chạm. */
+@media (max-width: 767px), (pointer: coarse) {
+  .drawer-item-head a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }

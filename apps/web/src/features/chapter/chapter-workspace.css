@@ -6,7 +6,8 @@
 .cw {
   --cw-overlay-w: 272px;
   position: fixed;
-  inset: 0;
+  /* Bàn phím ảo mở: co về đúng phần cửa sổ còn thấy (visible-viewport.ts đặt biến; bình thường = 0). */
+  inset: var(--cw-vv-top, 0px) 0 var(--cw-kb, 0px);
   display: grid;
   grid-template-columns: 48px auto minmax(0, 1fr) 72px;
   grid-template-rows: 52px auto minmax(0, 1fr);
@@ -223,9 +224,15 @@
   color: var(--c-fg-muted);
   white-space: normal;
 }
-.cw-toolbtn:hover .cw-tip,
 .cw-toolbtn:focus-visible .cw-tip {
   display: flex;
+}
+/* Màn chỉ có cảm ứng giữ :hover sau khi chạm — tooltip chỉ hiện khi có chuột, không đè lên panel vừa mở. `any-hover`
+   (không phải `hover`): laptop cảm ứng có chuột mà trình duyệt báo con trỏ chính là ngón tay vẫn có tooltip như trước. */
+@media (any-hover: hover) {
+  .cw-toolbtn:hover .cw-tip {
+    display: flex;
+  }
 }
 .cw-toolrail-sep {
   flex: none;
@@ -670,6 +677,8 @@
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
 }
 .cw-ctx-menu > button {
+  /* Menu bị giới hạn chiều cao (điện thoại xoay ngang) thì cuộn, không ép các mục thấp lại. */
+  flex: none;
   justify-content: flex-start;
   gap: var(--sp-2);
   min-height: 32px;
@@ -740,7 +749,7 @@
   font-size: var(--fs-xs);
 }
 .cw[data-cover] .cw-pager {
-  left: calc(50% + var(--cw-overlay-w) / 2);
+  left: calc(50% + var(--cw-cover, var(--cw-overlay-w)) / 2);
 }
 .cw-pager > span {
   padding: 0 6px;
@@ -1352,4 +1361,415 @@ label.cw-field-head {
 .cw-proofread-diff ins::before {
   content: "→ ";
   color: var(--c-accent-hover);
+}
+
+/* ---- Màn nhỏ (docs/editor.md › Điện thoại và tablet). Desktop ≥ 1200px giữ nguyên bố cục ở trên. ---- */
+
+/* Tablet + điện thoại: thanh trên gọn — tên series chỉ còn cho trình đọc màn hình (title giữ tên đầy đủ), chip ngôn
+   ngữ chỉ icon (tên ở aria-label), nút model của cụm Chạy chỉ icon. */
+@media (max-width: 1199px) {
+  .cw-top {
+    gap: var(--sp-2);
+    padding: 0 var(--sp-3);
+  }
+  .cw-back {
+    min-height: 40px;
+    padding: 0 4px;
+  }
+  .cw-back-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .cw-lang-chip {
+    gap: 0;
+    padding: 6px;
+    font-size: 0;
+  }
+  .cw-run-model-name {
+    display: none;
+  }
+}
+
+/* Tablet: giữ rail trái + cột trang; mọi panel nổi đè mép trái canvas (canvas không bị panel 560px bóp hẹp). */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .cw {
+    grid-template-columns: 48px minmax(0, 1fr) 72px;
+    grid-template-areas:
+      "top top top"
+      "band band band"
+      "tools main thumbs";
+  }
+  .cw-panel,
+  .cw-panel[data-wide] {
+    grid-area: main;
+    justify-self: start;
+    position: relative;
+    z-index: 10;
+    max-width: 100%;
+    box-shadow: 2px 0 8px rgb(0 0 0 / 0.1);
+  }
+  .cw-panel[data-wide] {
+    width: min(480px, 100%);
+  }
+}
+
+/* Điện thoại: thanh trên · canvas · tấm trượt (panel) · dải trang ngang · thanh công cụ đáy. */
+@media (max-width: 767px) {
+  /* Ô Dịch của bảng Văn bản: vùng chạm 44px, dòng ảo cao theo (`ROW_H_PHONE` trong text-table.tsx). */
+  .cw-tr textarea {
+    height: 44px;
+    padding: 11px 6px;
+  }
+  .cw {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 52px auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "top" "band" "main" "panel" "thumbs" "tools";
+  }
+  .cw-top {
+    gap: 6px;
+    padding: 0 var(--sp-2);
+  }
+  .cw-title {
+    font-size: var(--fs-md);
+  }
+  .cw-meta-toggle {
+    max-width: 28vw;
+  }
+  /* Ngôn ngữ đổi ở cụm Chạy › Ngôn ngữ. */
+  .cw-lang-chip {
+    display: none;
+  }
+  .cw-band {
+    padding: 4px var(--sp-2);
+  }
+  /* Chương xong: chấm nhấn trên ⋯ (trong menu có Xuất). */
+  .cw-more {
+    position: relative;
+  }
+  .cw-more[data-attention]::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--c-accent);
+  }
+
+  /* Rail → thanh công cụ đáy: icon + tên ngắn dưới icon (không có rê chuột để hiện tooltip). */
+  .cw-toolrail {
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: stretch;
+    gap: 0;
+    padding: 2px 0 calc(2px + env(safe-area-inset-bottom, 0px));
+    border-right: 0;
+    border-top: 1px solid var(--c-line);
+  }
+  .cw-toolbtn {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 72px;
+    width: auto;
+    height: 52px;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .cw-toolbtn .cw-tip,
+  .cw-toolbtn:hover .cw-tip,
+  .cw-toolbtn:focus-visible .cw-tip {
+    display: block;
+    position: static;
+    transform: none;
+    width: auto;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font-size: 10.5px;
+    line-height: 1.2;
+    letter-spacing: -0.2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cw-toolbtn .cw-tip strong {
+    font-weight: 500;
+  }
+  .cw-toolbtn .cw-tip kbd,
+  .cw-toolbtn .cw-tip em {
+    display: none;
+  }
+  .cw-toolrail-sep {
+    width: 1px;
+    height: auto;
+    margin: 10px 0;
+  }
+
+  /* Panel → tấm trượt từ dưới lên, nằm giữa canvas và thanh đáy: canvas thấp đi chứ không bị che. */
+  .cw-panel,
+  .cw-panel[data-overlay],
+  .cw-panel[data-wide] {
+    grid-area: panel;
+    justify-self: stretch;
+    position: relative;
+    z-index: 15;
+    width: auto;
+    max-width: none;
+    max-height: calc(var(--cw-vh, 100dvh) * 0.5);
+    border-right: 0;
+    border-top: 1px solid var(--c-line-strong);
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -4px 12px rgb(0 0 0 / 0.12);
+    transition: transform 0.18s ease-out;
+    animation: cw-sheet-in 0.18s ease-out;
+  }
+  .cw-panel[data-wide] {
+    height: calc(var(--cw-vh, 100dvh) * 0.62);
+    max-height: none;
+  }
+  .cw-panel-grip {
+    flex: none;
+    height: 16px;
+    display: grid;
+    place-items: center;
+    touch-action: none;
+    cursor: grab;
+  }
+  .cw-panel-grip::before {
+    content: "";
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--c-line-strong);
+  }
+  .cw-panel[data-sheet] .cw-panel-head {
+    height: 44px;
+    touch-action: none;
+  }
+  .cw-panel-head .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .cw[data-kb] .cw-panel {
+    max-height: calc(var(--cw-vh, 100dvh) * 0.6);
+  }
+  .cw-doctabs {
+    overflow-x: auto;
+  }
+  .cw-tool-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Ô nhập ≥ 16px: Safari iOS không tự phóng to trang khi focus. */
+  .cw-panel input,
+  .cw-panel textarea,
+  .cw-panel select {
+    font-size: 16px;
+  }
+
+  /* Cột trang → dải ảnh nhỏ cuộn ngang. */
+  .cw-thumbs {
+    flex-direction: row;
+    border-left: 0;
+    border-top: 1px solid var(--c-line);
+  }
+  .cw-thumbs-head {
+    border-bottom: 0;
+    border-right: 1px solid var(--c-surface-2);
+  }
+  .cw-thumbs-sel {
+    justify-content: center;
+    max-width: 112px;
+    border-bottom: 0;
+    border-right: 1px solid var(--c-surface-2);
+  }
+  .cw-thumbs-list {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: var(--sp-3);
+    padding: 7px var(--sp-3);
+  }
+  .cw-thumb {
+    width: 44px;
+    height: 60px;
+  }
+  /* Bám mép trái thumbnail (mục có ⋯ rộng hơn thumbnail nên không canh theo giữa mục được). */
+  .cw-thumb-flag {
+    left: 2px;
+  }
+  /* ⋯ của ảnh / trang đang mở nằm cạnh phải thumbnail, không chồng lên: vùng chạm 44px mà đè lên thumbnail 44px thì
+     chạm vào ảnh nhỏ lại trúng nút. Vùng chạm trong suốt, hình 24px vẽ bằng ::before. */
+  .cw-thumb-item:has(> .cw-thumb-act) {
+    flex-direction: row;
+    gap: var(--sp-1);
+  }
+  .cw-thumb-act {
+    position: relative;
+    top: auto;
+    right: auto;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    isolation: isolate;
+  }
+  .cw-thumb-act::before {
+    content: "";
+    position: absolute;
+    inset: 10px;
+    z-index: -1;
+    border: 1px solid var(--c-line-strong);
+    border-radius: 4px;
+    background: var(--c-bg);
+  }
+  .cw-thumb-item[data-drop]::before {
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    height: auto;
+    left: auto;
+    right: auto;
+  }
+  .cw-thumb-item[data-drop="before"]::before {
+    left: calc(var(--sp-3) / -2 - 1.5px);
+  }
+  .cw-thumb-item[data-drop="after"]::before {
+    right: calc(var(--sp-3) / -2 - 1.5px);
+  }
+
+  /* Bàn phím mở / tấm trượt mở: nhường chỗ cho phần đang sửa. */
+  .cw[data-sheet] .cw-thumbs,
+  .cw[data-kb] .cw-thumbs,
+  .cw[data-kb] .cw-toolrail {
+    display: none;
+  }
+  .cw-toasts {
+    top: 8px;
+  }
+  .cw-toolbar {
+    top: 6px;
+    white-space: normal;
+  }
+  .cw-pager {
+    bottom: 8px;
+  }
+  .cw[data-cover] .cw-pager {
+    left: 50%;
+  }
+  .cw-pager .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .cw-zoom-btn {
+    min-height: 44px;
+  }
+  .cw-ctx-menu > button {
+    min-height: 44px;
+  }
+
+  /* Vùng chạm ≥ 44px cho mọi nút / ô / chip của màn chương: thanh trên, tấm trượt, thanh phụ công cụ, popover. */
+  .cw
+  :is(
+    button,
+    .btn,
+    summary,
+    select,
+    input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="color"])
+  ) {
+    min-height: 44px;
+  }
+  .cw :is(button, .btn, summary) {
+    min-width: 44px;
+  }
+  .cw :is(.cw-back, .cw-run-settings, .cw-panel-body a) {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  /* Thanh trên: ‹, tên chương, cụm Chạy, nút chính và ⋯ giữ đủ cỡ (khe và lề hẹp lại để còn chỗ); khi chật, chip trạng
+     thái co trước (còn chấm màu + "…", vẫn ≥ 44px) rồi tới chữ trạng thái lưu (giữ icon, cắt "…"). Đang hiện trạng thái
+     lưu của tab giữ khoá (chưa lưu / đang lưu / lỗi lưu — có icon khoá): chip nhường chỗ cho nó, hiện lại khi đã lưu.
+     Chữ đầy đủ ở title / aria-label; Hoạt động vẫn mở được từ ⋯. */
+  .cw-top {
+    gap: 2px;
+    padding: 0 2px;
+  }
+  .cw-back {
+    justify-content: center;
+  }
+  .cw-top > :is(.cw-back, .cw-more, button, .file-pick),
+  .cw-run,
+  .cw-run > * {
+    flex: none;
+  }
+  .cw-title {
+    min-width: 0;
+  }
+  .cw-meta-toggle {
+    padding: 0 4px;
+  }
+  .cw-state {
+    flex: 0 1 auto;
+  }
+  .cw-chip {
+    flex: 0 10 auto;
+    min-width: 44px;
+  }
+  .cw-chip > .cw-chip-btn {
+    width: 100%;
+    padding: 0 2px;
+  }
+  .cw-state:has(.cw-edit svg) .cw-chip {
+    display: none;
+  }
+  .cw-edit-live {
+    display: flex;
+    min-width: 0;
+  }
+  .cw-edit {
+    display: block;
+    min-width: 0;
+    margin-left: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cw-edit::before {
+    display: inline-block;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .cw-edit svg {
+    margin-right: 4px;
+    vertical-align: -2px;
+  }
+  .cw-run-model {
+    gap: 2px;
+    padding: 0 4px;
+  }
+  .cw-run-go {
+    gap: 4px;
+    padding: 0 10px;
+  }
+}
+
+@keyframes cw-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cw-panel {
+    transition: none;
+    animation: none;
+  }
 }

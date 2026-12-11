@@ -34,7 +34,6 @@ image = (
     # libraqm: layout chữ phức tạp (Pillow + raqm), bắt buộc như trên Mac (require_raqm).
     .apt_install("libraqm0", "libfribidi0", "libharfbuzz0b")
     .pip_install_from_pyproject(str(WORKER_DIR / "pyproject.toml"))
-    .pip_install("fastapi[standard]>=0.115")
     # onnxruntime CPU từ pyproject được thay bằng bản CUDA; extra [cuda,cudnn] kéo thư viện CUDA 12/cuDNN 9 qua pip
     # (debian_slim không có sẵn). MTL_ORT_STRICT=1 → thiếu CUDA thì worker dừng thay vì âm thầm chạy CPU.
     .run_commands("pip uninstall -y onnxruntime", "pip install 'onnxruntime-gpu[cuda,cudnn]>=1.20,<2'")
@@ -80,20 +79,6 @@ def drain(dispatch_id: str) -> int:
 @app.function(secrets=[secret], max_containers=1)
 @modal.asgi_app(label="mtl-drain")
 def drain_web():
-    from fastapi import FastAPI, Request, Response
+    from mtl_worker.drain_web import drain_asgi
 
-    from mtl_worker.dispatch_auth import DrainAuthError, verify
-
-    web = FastAPI()
-
-    @web.post("/drain")
-    async def post_drain(req: Request) -> Response:
-        body = await req.body()
-        try:
-            dispatch_id = verify(body, req.headers.get("x-mtl-signature"), os.environ["MODAL_DRAIN_SECRET"])
-        except DrainAuthError:
-            return Response(status_code=401)
-        drain.spawn(dispatch_id)
-        return Response(status_code=202)
-
-    return web
+    return drain_asgi(os.environ["MODAL_DRAIN_SECRET"], drain.spawn.aio)

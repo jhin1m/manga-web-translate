@@ -3,6 +3,8 @@
  * tooltip (rê chuột hoặc focus bằng phím) và `aria-label`. Nút đang mở panel của nó (Chọn: panel khối; Văn bản) hoặc
  * công cụ có thanh phụ đang dùng (Chữ, Tẩy chữ, Quét chữ) có nền nhấn (`aria-pressed`); Chọn đang chọn mà panel thu /
  * đang ở panel khác chỉ có icon màu nhấn (`aria-current`).
+ * Điện thoại: rail thành thanh công cụ ở đáy màn, tên nằm dưới icon (không có rê chuột để hiện tooltip) và thêm
+ * `children` (Hoàn tác / Làm lại) sau Văn bản — CSS ở `chapter-workspace.css`.
  * Hành vi bấm: tool-rail-model.ts `railClick`.
  */
 import type { ReactNode } from "react";
@@ -37,6 +39,8 @@ export function ToolRail(props: {
   /** Hiện nút Cắt mép (chương chưa có page); bị tắt thì có lý do ở `disabled.trim`. */
   showTrim?: boolean;
   onClick(t: RailTarget): void;
+  /** Nút thêm sau Văn bản (điện thoại: Hoàn tác / Làm lại), cùng kiểu `cw-toolbtn`. */
+  children?: ReactNode;
 }) {
   useT();
   const { panel } = props;
@@ -85,6 +89,12 @@ export function ToolRail(props: {
       {props.showTrim && button(trim())}
       <span className="cw-toolrail-sep" />
       {panels().map(button)}
+      {props.children && (
+        <>
+          <span className="cw-toolrail-sep" />
+          {props.children}
+        </>
+      )}
     </nav>
   );
 }

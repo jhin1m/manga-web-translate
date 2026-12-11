@@ -168,3 +168,27 @@ label.cw-run-static {
   border: 0;
   padding: var(--sp-2);
 }
+
+/* Điện thoại: cụm Chạy không nằm sát mép phải (còn ⋯) → popover rộng theo màn, không tràn ngang; nhãn nút Chạy cắt "…". */
+@media (max-width: 767px) {
+  .cw-run-pop {
+    position: fixed;
+    top: 56px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-width: none;
+    max-height: calc(var(--cw-vh, 100dvh) - 72px);
+  }
+  .cw-run-go {
+    min-width: 0;
+  }
+  .cw-run-go-label {
+    max-width: 34vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cw-run-row {
+    min-height: 44px;
+  }
+}

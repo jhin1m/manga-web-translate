@@ -47,11 +47,21 @@ function UserRow({ u, onError }: { u: AdminUser; onError: (msg: string | null) =
   return (
     <tr data-disabled={u.disabled_at ? "" : undefined}>
       <td>{u.email}</td>
-      <td className="muted">{u.name}</td>
-      <td className="muted">{dateText(u.created_at)}</td>
-      <td className="num">{fmtUsd(u.cost_today_usd)}</td>
-      <td className="num">{fmtUsd(u.cost_30d_usd)}</td>
-      <td className={u.disabled_at ? "error" : "muted"}>{statusLabel(u)}</td>
+      <td className="muted" data-label={t("admin.usersSection.col.name")}>
+        {u.name}
+      </td>
+      <td className="muted" data-label={t("admin.usersSection.col.created")}>
+        {dateText(u.created_at)}
+      </td>
+      <td className="num" data-label={t("admin.usersSection.col.today")}>
+        {fmtUsd(u.cost_today_usd)}
+      </td>
+      <td className="num" data-label={t("admin.usersSection.col.days30")}>
+        {fmtUsd(u.cost_30d_usd)}
+      </td>
+      <td className={u.disabled_at ? "error" : "muted"} data-label={t("admin.usersSection.col.status")}>
+        {statusLabel(u)}
+      </td>
       <td className="prov-actions">
         {action && (
           <button
@@ -115,7 +125,7 @@ export function UsersSection() {
       {users.data && users.data.length === 0 && <p className="muted">{t("admin.usersSection.empty")}</p>}
       {users.data && users.data.length > 0 && (
         <div className="set-card set-table-card">
-          <table className="data set-table" aria-label={t("admin.usersSection.tableAria")}>
+          <table className="data set-table table-stack" aria-label={t("admin.usersSection.tableAria")}>
             <thead>
               <tr>
                 <th>Email</th>

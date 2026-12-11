@@ -855,3 +855,104 @@ p.set-empty {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ---- Cảm ứng (≤ 767px hoặc con trỏ thô): mục thanh trái và công tắc đủ lớn để chạm ---- */
+@media (max-width: 767px), (pointer: coarse) {
+  .admin-nav a {
+    min-height: 44px;
+  }
+  .set-switch-label {
+    min-height: 44px;
+  }
+  .prov-picker label.prov-pick {
+    min-height: 44px;
+  }
+  /* Ô chọn / ô nhập 34px của trang Cài đặt nhường chỗ cho chiều cao chạm 44px (app-shell.css). */
+  :is(.admin-page, .settings-dialog)
+  :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]), select) {
+    height: 44px;
+  }
+}
+
+/* ---- Điện thoại (≤ 767px) ---- */
+@media (max-width: 767px) {
+  .admin-page {
+    gap: var(--sp-4);
+  }
+  .set-head {
+    padding-bottom: var(--sp-4);
+  }
+  .set-card,
+  .set-group > .set-card,
+  .prov-item,
+  .prov-new,
+  .local-picker {
+    padding-inline: var(--sp-3);
+  }
+  .set-group-head {
+    padding: var(--sp-3);
+  }
+  .set-group:has(.set-step) + .set-group:has(.set-step)::before {
+    left: calc(var(--sp-3) + 15px);
+  }
+  .num-field input[type="number"] {
+    width: 112px;
+    flex: none;
+  }
+
+  /* Hàng model: id rộng hết dòng; giá vào / ra cạnh nhau; Vision, Reasoning, Xoá ở dòng dưới. Dòng tiêu đề cột theo
+     cùng lưới (Model id / Giá vào · Giá ra). */
+  .prov-model-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    grid-template-areas:
+      "id id id"
+      "in out out"
+      "vision reasoning del";
+    padding-bottom: var(--sp-2);
+    border-bottom: 1px solid var(--c-line);
+  }
+  .prov-model-head {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+  .prov-model-row > :nth-child(1) {
+    grid-area: id;
+  }
+  .prov-model-row > :nth-child(2) {
+    grid-area: in;
+  }
+  .prov-model-row > :nth-child(3) {
+    grid-area: out;
+  }
+  .prov-model-row > :nth-child(4) {
+    grid-area: vision;
+  }
+  .prov-model-row > :nth-child(5) {
+    grid-area: reasoning;
+  }
+  .prov-model-row > :nth-child(6) {
+    grid-area: del;
+  }
+  .prov-actions {
+    flex-wrap: wrap;
+  }
+
+  /* Bảng trong thẻ (Người dùng, Font đã thêm) thành thẻ (tokens.css › `.table-stack`): lề theo thẻ. */
+  :is(.set-table-card, .set-card:has(> table.data)) table.data.table-stack :is(th, td) {
+    padding: 0;
+  }
+  :is(.set-table-card, .set-card:has(> table.data)) table.data.table-stack tr {
+    padding: var(--sp-3);
+  }
+  :is(.set-table-card, .set-card:has(> table.data)) table.data.table-stack tr:last-child {
+    border-bottom: 0;
+  }
+
+  /* Chọn font trong máy: tên trên, dòng xem trước dưới. */
+  .local-picker-list label {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .local-picker-preview {
+    grid-column: 2;
+  }
+}

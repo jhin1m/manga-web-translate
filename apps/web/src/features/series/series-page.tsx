@@ -135,7 +135,12 @@ function ChapterList({ series }: { series: SeriesDetail }) {
 
   return (
     <>
-      <DropZone label={t("series.page.dropLabel")} title={t("series.page.dropTitle", { next })} onFiles={drop} />
+      <DropZone
+        label={t("series.page.dropLabel")}
+        title={t("series.page.dropTitle", { next })}
+        touchTitle={t("series.page.pickTitle", { next })}
+        onFiles={drop}
+      />
       {auto.isPending && (
         <p className="small muted" role="status">
           {t("series.page.creating")}

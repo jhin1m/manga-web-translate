@@ -33,12 +33,12 @@ Hợp đồng đã chốt với user (11/12/2026). Chưa deploy thật lên VPS/
 
 | # | Phase | Nhánh / worktree | Phụ thuộc | Status |
 |---|-------|------------------|-----------|--------|
-| 1 | Trần đăng ký + responsive màn đăng nhập | `feat/signup-cap` | — | Pending |
-| 2 | Responsive các màn ngoài editor (trừ màn đăng nhập) | `feat/responsive-app` | — (đợt 2, khi phase 1 xong) | Pending |
-| 3 | Responsive editor + màn chương | `feat/responsive-editor` | — | Pending |
-| 4 | Modal thật + cost-report | `feat/modal-cost-report` | — | Pending |
-| 5 | Runbook beta (repo private) | repo private | phase 1, 4 | Pending |
-| 6 | Review độc lập + merge | main | 1–5 | Pending |
+| 1 | Trần đăng ký + responsive màn đăng nhập | `feat/signup-cap` | — | Completed (gộp 7dd3cf4) |
+| 2 | Responsive các màn ngoài editor (trừ màn đăng nhập) | `feat/responsive-app` | — (đợt 2, khi phase 1 xong) | Completed (gộp e423059) |
+| 3 | Responsive editor + màn chương | `feat/responsive-editor` | — | Completed (gộp f14e912; sửa sau review: 03c2d2a, 1816415, 31227c1, 7206be4, cf3b30a) |
+| 4 | Modal thật + cost-report | `feat/modal-cost-report` | — | In progress: gộp 48d28c3 + 7e8a408; đường Modal đã chạy thật trên CPU, lượt GPU L4 chờ thẻ Modal + key Anthropic mới |
+| 5 | Runbook beta (repo private) | repo private | phase 1, 4 | Completed (repo private 1cb4641, 7515131) |
+| 6 | Review độc lập + merge | main | 1–5 | Completed: review sạch sau 5 lượt, merge PR #8 |
 
 ## Quy ước chung cho mọi phase
 

@@ -55,7 +55,8 @@ Như `.env.example` + giá trị production. File được đọc bởi Node, sy
 | `ALERT_NTFY_URL=https://ntfy.sh/<topic-ngẫu-nhiên>` | kênh cảnh báo duy nhất |
 | `ADMIN_EMAILS=a@x.com,b@y.com` | email quản trị (không phân biệt hoa thường; phân tách bằng dấu phẩy). Chỉ các tài khoản này vào được `/settings` và `/api/admin/*`. Đăng ký qua web bằng các email này **luôn bị từ chối** (kể cả khi `SIGNUP_ENABLED=true`): tạo tài khoản admin bằng `pnpm create-user --email …` trước khi đặt biến. Không đặt = không ai là admin |
 | `SECRETS_KEY` | khoá chính 32 byte base64 (`openssl rand -base64 32`) mã hoá key provider AI (AES-256-GCM) lưu trong DB (Cài đặt → AI → Nhà cung cấp). **Sao lưu ngoài DB** (password manager): mất hoặc đổi khoá = mọi key provider không giải mã được → nhập lại key từng provider trên UI (API vẫn khởi động, log + ntfy cảnh báo). Không đặt = không lưu / đổi được key provider; worker vẫn chạy bằng key env |
-| `SIGNUP_ENABLED=false` | đăng ký công khai; chỉ cấu hình trong `.env` (không có trên UI). **Production giữ `false` tới Phase 8** (xác thực email + hạn mức dung lượng). `true` = ai cũng đăng ký được ở `/login` (rate limit 5/giờ/IP) và API từ chối khởi động nếu thiếu `GLOBAL_DAILY_USD` hoặc `USER_DAILY_USD`. Tắt → tạo tài khoản bằng `pnpm create-user --email …` (`OWNER_PASSWORD=…` hoặc nhập trên terminal). Đóng khẩn cấp = đặt `false` + restart `mtl-api`; `/healthz.signup` cho biết trạng thái thật |
+| `SIGNUP_ENABLED=false` | đăng ký công khai; chỉ cấu hình trong `.env` (không có trên UI). Production mặc định `false`; **có thể mở đăng ký khi đã đặt `SIGNUP_MAX_USERS` + 2 hạn mức** (`USER_DAILY_USD`, `GLOBAL_DAILY_USD`). Lưu ý: **chưa xác thực email** (ai cũng đăng ký được bằng email không phải của mình) và chưa có hạn mức dung lượng. `true` = ai cũng đăng ký được ở `/login` (rate limit 5/giờ/IP) và API từ chối khởi động nếu thiếu `GLOBAL_DAILY_USD` hoặc `USER_DAILY_USD`. Tắt → tạo tài khoản bằng `pnpm create-user --email …` (`OWNER_PASSWORD=…` hoặc nhập trên terminal). Đóng khẩn cấp = đặt `false` + restart `mtl-api`; `/healthz.signup` cho biết trạng thái thật |
+| `SIGNUP_MAX_USERS` | trần số tài khoản khi mở đăng ký (số nguyên dương; không tính email trong `ADMIN_EMAILS` và tài khoản bị khoá — khoá tài khoản rác là trả lại suất; mở khoá lại có thể làm số tài khoản vượt trần). Đủ trần → đăng ký qua web trả 400 `SIGNUP_LIMIT_REACHED`, `/login` báo hết suất, `/healthz.signup` = `full`; `pnpm create-user` vẫn tạo được. Không đặt = không giới hạn. Lưu ý: khi chỉ còn 1 suất, trạng thái công khai `open`/`full` sau một lần đăng ký cho biết email vừa thử đã có tài khoản hay chưa (chấp nhận ở giai đoạn beta) |
 | `USER_DAILY_USD` | hạn mức chi phí AI mỗi người mỗi ngày UTC (LLM + GPU); `0` = chặn mọi job LLM; không đặt = không giới hạn. Chỉ cấu hình trong `.env`. Hành vi: [job-queue-worker.md](./job-queue-worker.md#hạn-mức-mỗi-người-user_daily_usd) |
 | `BACKUP_S3_ENDPOINT/ACCESS_KEY/SECRET_KEY`, `BACKUP_BUCKET` | đích backup ở nhà cung cấp **khác** |
 | Caddy: `APP_DOMAIN`, `ORIGIN_CERT`, `ORIGIN_KEY`, `MTL_ROOT=/srv/mtl` | `systemctl edit caddy` → `EnvironmentFile=` |
@@ -159,11 +160,11 @@ dữ liệu gắn `user_id`. Release này không có đường lên mượt từ
    hành** — token Mac claim được job và URL ảnh của mọi người dùng); Modal `… --kind modal --out ./modal.token` rồi cập nhật
    secret Modal `MTL_TOKEN` (mục 5: `modal secret create mtl-worker …`) và `modal deploy modal_app.py`. Cờ `--workspace` /
    `--platform` không còn.
-4. **Env** (`/srv/mtl/shared/.env`): `SIGNUP_ENABLED=false` (**bắt buộc ở production tới Phase 8**; bật mà thiếu
-   `GLOBAL_DAILY_USD`/`USER_DAILY_USD` thì API không khởi động); đặt `USER_DAILY_USD`; xoá `SMTP_URL` / `MAIL_FROM`
+4. **Env** (`/srv/mtl/shared/.env`): `SIGNUP_ENABLED=false` (chỉ mở đăng ký khi đã đặt `SIGNUP_MAX_USERS` + 2 hạn mức,
+   chưa xác thực email — xem bảng env; bật mà thiếu `GLOBAL_DAILY_USD`/`USER_DAILY_USD` thì API không khởi động); đặt `USER_DAILY_USD`; xoá `SMTP_URL` / `MAIL_FROM`
    (mailer đã xoá, không còn email mời).
-5. **Smoke**: (a) healthz 200; (b) đăng ký đúng với trạng thái thật trong `GET /healthz` (`signup: "open" | "closed"`,
-   = bật + đủ 2 hạn mức hiệu lực): `closed` → đăng ký bị từ chối trước khi tra email (HTTP 400,
+5. **Smoke**: (a) healthz 200; (b) đăng ký đúng với trạng thái thật trong `GET /healthz` (`signup: "open" | "closed" | "full"`;
+   `open` = bật + đủ 2 hạn mức hiệu lực, `full` = đã đủ `SIGNUP_MAX_USERS` → đăng ký trả 400 `SIGNUP_LIMIT_REACHED`): `closed` → đăng ký bị từ chối trước khi tra email (HTTP 400,
    `code: EMAIL_PASSWORD_SIGN_UP_DISABLED`, cả email mới lẫn đã tồn tại); `open` → gửi mật khẩu cố ý quá ngắn, mong
    `PASSWORD_TOO_SHORT` (400) và **không tạo user**, kèm dòng log cảnh báo "đăng ký công khai đang mở (chưa xác thực
    email)":
@@ -360,6 +361,10 @@ Log: `journalctl -u mtl-api -o cat` (JSON mỗi request: method, path, status, m
 
 ## 5. Modal worker
 
+Trước khi deploy: workspace Modal phải có **phương thức thanh toán** (Settings → Billing), kể cả khi còn credit tặng
+của gói Starter. Thiếu thì `modal deploy` build xong image rồi dừng ở bước tạo function với lỗi
+`Please add a payment method to use L4 GPU functions` (T4 cũng vậy). CLI chạy được không cần cài: `uvx modal …`.
+
 ```bash
 cd worker
 uv run python scripts/fetch_models.py                     # tải + kiểm sha256 theo models.lock.json
@@ -368,8 +373,14 @@ pnpm worker-token create --name modal --kind modal --out ./modal.token   # token
 modal secret create mtl-worker MTL_TOKEN="$(cat modal.token)" MTL_API_URL=https://<app> \
   MODAL_DRAIN_SECRET=<trùng .env> GEMINI_API_KEY=<…>   # key env chỉ còn là dự phòng khi Cài đặt chưa có nhà cung cấp AI
 rm modal.token
-modal deploy modal_app.py                                 # URL app `mtl-drain` → MODAL_DRAIN_URL=<url>/drain
+# Giới hạn đọc từ env lúc deploy → đặt đúng giá trị như .env của API (không đặt = mặc định 2 / 60 / 3600).
+MODAL_MAX_CONTAINERS=2 MODAL_SCALEDOWN_S=60 MODAL_MAX_LIFETIME_S=3600 modal deploy modal_app.py
+# In URL app `mtl-drain` dạng https://<workspace>--mtl-drain.<region>.modal.run → MODAL_DRAIN_URL=<url>/drain
+curl -s -o /dev/null -w '%{http_code}\n' -X POST <url>/drain -d '{}'   # phải là 401 (chưa ký); 422 = image cũ, deploy lại
 ```
+
+`modal secret create --from-dotenv` cần `python-dotenv` trong môi trường của CLI (`uvx modal` không có); muốn khỏi
+để token trên argv thì dùng `--from-json <file 600>` rồi xoá file.
 
 - `drain` (GPU L4, `MODAL_GPU=T4` để thử rẻ hơn): onnxruntime-gpu + CUDA/cuDNN qua pip, `MTL_ORT_STRICT=1` (thiếu
   CUDA → worker dừng, không âm thầm chạy CPU — kiểm log lần deploy đầu), weights từ Volume,
@@ -377,13 +388,12 @@ modal deploy modal_app.py                                 # URL app `mtl-drain` 
   `POST /worker/v1/sessions/end {dispatch_id, lifetime_s, busy_s}` → ledger `gpu_idle_seconds = lifetime − busy +
   MODAL_SCALEDOWN_S` (đuôi rỗi sau khi function trả về; `user_id` null = chi phí nền tảng, 1 dòng/dispatch). Bị kill không kịp báo → `mtl-jobs` ước lượng = `MODAL_SCALEDOWN_S` sau
   `MAX_LIFETIME + SCALEDOWN`.
-- Endpoint `/drain` kiểm HMAC-SHA256 body `{dispatch_id, ts}` (`x-mtl-signature`), ts lệch > 5' → 401;
-  hợp lệ → `drain.spawn()` trả 202. **Chấp nhận cho MVP (controller chốt 20/10/2026):** request hợp lệ bị gửi lại
+- Endpoint `/drain` (ASGI thuần `mtl_worker/drain_web.py`, image không cần FastAPI) kiểm HMAC-SHA256 body
+  `{dispatch_id, ts}` (`x-mtl-signature`), ts lệch > 5' → 401; hợp lệ → `drain.spawn()` trả 202. **Chấp nhận cho MVP (controller chốt 20/10/2026):** request hợp lệ bị gửi lại
   trong cửa sổ 5' sinh thêm container (cùng dispatch_id), luôn trong giới hạn `max_containers`; container thừa thấy
   hàng đợi rỗng sẽ thoát sau 20s. Chống phát lại triệt để (Modal Dict lưu dispatch_id đã nhận) để sau MVP.
 - Dispatcher (5s) phục vụ job của mọi người dùng: dispatch đầu khi có job đủ điều kiện và không có
   dispatch mở (khi token Mac thấy trong 60s qua, chỉ tính job đã chờ > `MAC_GRACE_S` = 60s); thêm 1 khi job cũ > 60s, **không còn dispatch pending** và active < max; pending > 120s không claim →
-  dispatch mở; thêm 1 khi job cũ > 60s, **không còn dispatch pending** và active < max; pending > 120s không claim →
   `no_claim` + backoff 1'→2'→4'→8'→15' + cảnh báo; container thoát mà không chạy job nào → cũng backoff (tránh vòng
   container rỗng); phiên có việc → hết backoff. Hết ngân sách → không dispatch.
 - Worker Mac: token `kind=mac` (file 600 hoặc Keychain, xem [job-queue-worker.md](./job-queue-worker.md)). Worker chung

@@ -38,3 +38,17 @@
 .info-tip-text[hidden] {
   display: none;
 }
+/* Điện thoại: lời giải thích nổi ở đáy màn (rộng hết màn trừ lề) thay vì bám cạnh nút — nút ⓘ ở mép phải không đẩy
+   bóng chữ ra ngoài màn gây cuộn ngang. */
+@media (max-width: 767px) {
+  :is(.app-shell, .drawer) .info-tip-text {
+    position: fixed;
+    top: auto;
+    left: var(--sp-4);
+    right: var(--sp-4);
+    bottom: var(--sp-4);
+    width: auto;
+    max-width: none;
+    font-size: var(--fs-sm);
+  }
+}

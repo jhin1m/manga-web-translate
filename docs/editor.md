@@ -79,7 +79,7 @@ drawer Hoạt động lấy từ `stage-labels.ts` (mã lạ → "Đang xử lý
 upload (`source-rail.tsx`, `use-source-images.ts`): ảnh thả trong tab hiện ngay từ Blob local khi còn đang tải (cờ ở góc
 thumbnail + tooltip "Đang tải" / "Tải lỗi" / "Chưa tải"), còn lại dùng URL ký (`GET …/chapters/:id/source-files`). Bấm = xem lớn ở canvas,
 ←/→ chuyển ảnh. Xoá / Khôi phục ảnh khi còn sửa được bộ ảnh — menu chuột phải thumbnail
-(Shift+F10 / phím Menu khi đang focus) hoặc nút góc thumbnail (hiện khi rê chuột / focus): `PATCH …/chapters/:id/source-files/:fileId {skip}` đặt
+(Shift+F10 / phím Menu khi đang focus) hoặc nút góc thumbnail (hiện khi rê chuột / focus; điện thoại thay bằng nút ⋯ cạnh ảnh đang mở, mở cùng menu): `PATCH …/chapters/:id/source-files/:fileId {skip}` đặt
 `source_files.skip = 'user'` (giữ hàng để hoàn tác và để tải tiếp khớp bộ file); commit/ingest bỏ ảnh `skip`, nút
 nút "Dịch chương" đếm ảnh còn dùng. Chương đang mở ở tab khác → 423; đã có page → 409.
 
@@ -350,6 +350,50 @@ trackpad) → sang trang sau (trước), cùng đường `session.activate` như
 (kể cả vừa khung với lề `FIT_EDGE` = 16px của "Vừa khung"; khung nhìn đứng yên, wheel không xê dịch) = ở cả hai mép. Cuộn xuống vào đầu trang mới, cuộn lên vào cuối trang mới; trượt + mờ dần ~200ms, tắt khi
 `prefers-reduced-motion`. Sau mỗi lần đổi khoá ≥ 600ms và tới khi quán tính dứt (ngắt ≥ 300ms), tối đa 1,5s kể từ lần đổi; Ctrl/Cmd/Shift+cuộn,
 cuộn ngang, đang sửa chữ, đang giữ nút chuột (kéo box/canvas), trang đầu/cuối không đổi trang. Trong lúc khoá, wheel cùng hướng bị nuốt (không cuộn page mới) nên trang mới luôn vào đúng đầu/cuối; wheel ngược hướng vẫn cuộn page bình thường (chưa đổi trang). Hết trần 1,5s mà wheel vẫn đến liên tục thì thôi nuốt nhưng vẫn chưa cho đổi trang cho tới khi ngắt ≥ 300ms (cú vuốt dài trên page nằm trọn khung không lật thêm trang thứ hai); page cao hơn khung đã cuộn rời mép thì cuộn đều tới cuối page lại lật tiếp, không cần ngắt. Logic thuần ở `wheel-page-flip.ts`.
+
+## Điện thoại và tablet (cảm ứng)
+
+Desktop (≥ 1200px) giữ bố cục trên. Breakpoint trùng CSS (`chapter-workspace.css`, cuối file) và `features/editor/use-media.ts`
+(`usePhone`, `TABLET_QUERY`, `COARSE_QUERY`).
+
+- **Điện thoại (≤ 767px)** — lưới một cột: thanh trên · băng cảnh báo · canvas · tấm trượt · dải trang · thanh công cụ đáy.
+  - Thanh trên chỉ còn ‹ (tên series chỉ cho trình đọc màn hình), "Ch.N", chip trạng thái (cắt "…"), cụm Chạy (nút model chỉ
+    icon, nhãn nút Chạy cắt "…"; popover rộng theo màn) và ⋯. Menu ⋯ thêm **Xuất** ở đầu (chương xong → chấm nhấn trên ⋯),
+    **Xem gốc** và **Chia đôi gốc / dịch**; menu Xuất rộng theo màn. Chip ngôn ngữ ẩn — đổi ở cụm Chạy › Ngôn ngữ.
+  - Rail thành thanh công cụ đáy: icon + tên ngắn dưới icon (không có tooltip rê chuột), thêm **Hoàn tác / Làm lại**.
+  - Panel (khối, Văn bản, Cắt mép) là **tấm trượt** ngay trên thanh đáy (`ContextPanel sheet`): chiếm hàng lưới nên canvas
+    thấp đi chứ không bị che; cao tối đa 50% (Văn bản 62%) phần màn còn thấy. Thu bằng × hoặc kéo đầu tấm xuống ≥ 72px
+    (hoặc vuốt nhanh, `sheetShouldClose`). Tấm trượt mở thì dải trang ẩn. Ô nhập trong tấm 16px (Safari iOS không tự phóng).
+  - Cột trang / cột ảnh gốc thành dải ảnh 44×60 cuộn ngang. Nút ⋯ (vùng chạm 44px) nằm cạnh phải ảnh đang mở, không đè lên
+    ảnh nhỏ nào, nên chạm một lần vào ảnh nhỏ luôn mở ảnh đó. ⋯ mở menu trang, hoặc menu ảnh gốc (Xoá / Khôi phục ảnh, đổi
+    thứ tự) khi chương còn nháp; không cần chuột phải. Dải ảnh gốc không có nút xoá ở góc từng ảnh như desktop / tablet.
+  - Chạm liên tiếp vào ảnh nhỏ: đổi ảnh đang mở thì các ảnh nhỏ nằm giữa ảnh cũ và ảnh mới dời 48px, nên khi chạm ảnh nhỏ
+    bên phải ảnh đang mở, ⋯ hiện đúng chỗ ngón tay vừa chạm. Hai chốt chặn để chạm đúp / chạm ba không thành lệnh của menu:
+    lần bấm ⋯ bằng ngón hoặc chuột trong 400ms sau khi nút vừa hiện hay dời chỗ bị bỏ qua (`tap-guard.ts`; bàn phím không
+    bị chặn), và menu của dải ảnh (⋯, nhấn giữ) mở phía trên dải và không bao giờ đè lên dải (`ContextMenu keepClear`),
+    không che ⋯ hay ảnh nhỏ nào. Phía trên dải không đủ chỗ cho cả menu (điện thoại xoay ngang, ví dụ 667×320 hay
+    640×300) thì menu thấp lại trong phần trống phía trên dải (chừa lề) và cuộn bên trong để tới mục cuối. Chiều cao đó
+    được làm tròn xuống để mục cuối còn thấy luôn bị cắt khoảng một nửa (không bao giờ cắt đúng ranh giới hai mục), nên
+    nhìn là biết còn mục bên dưới như "Xoá ảnh n" hay "Ẩn trang n". Vì vậy chạm thêm vào chỗ cũ chỉ đóng menu, không đổi
+    thứ tự, xoá ảnh hay quét lại / ẩn trang.
+  - Chọn khối bằng chạm mở panel khối sau cửa sổ chạm đúp (`Konva.dblClickWindow`), để chạm đúp sửa chữ trên ảnh không trượt
+    khối khi canvas thấp đi. `chapterStore.followSelection` bật: mỗi lần khung canvas đổi cỡ (tấm trượt, bàn phím) khối đang
+    chọn được cuộn cho lộ ra.
+  - Bàn phím ảo: `visible-viewport.ts` theo `visualViewport` đặt `--cw-vv-top` / `--cw-kb` / `--cw-vh` để màn chương co
+    đúng phần còn thấy; bàn phím mở (`data-kb`) thì ẩn dải trang và thanh đáy. Trang bị phóng cả trang (scale ≠ 1) không tính.
+- **Tablet (768–1199px)**: giữ rail trái và cột trang; **mọi panel nổi đè mép trái canvas** (Văn bản rộng tối đa 480px), canvas
+  giữ bề ngang; `chapterStore.cover` = bề ngang panel đang đè nên khối dưới panel vẫn cuộn lộ ra được, cụm pager căn giữa
+  phần canvas còn lộ (`--cw-cover`). Thanh trên ẩn tên series, chip ngôn ngữ chỉ icon, nút model chỉ icon.
+- **Cảm ứng trên canvas** (`ChapterCanvas.tsx`): 2 ngón = chụm zoom quanh điểm giữa + kéo (đặt cờ đã zoom); 1 ngón ở công cụ
+  Chọn kéo nền hoặc khối không kéo được = kéo canvas, chạm nền không di = bỏ chọn; chạm khối = chọn ngay lúc chạm
+  (`onTouchStart`), kéo = di chuyển, chạm đúp = sửa chữ trên ảnh. Chữ / Quét chữ / Tẩy chữ dùng 1 ngón như chuột. Ngón thứ
+  hai đặt xuống luôn là chụm, kể cả khi ngón đầu nằm trên khối hay tay nắm: bỏ nét / khung đang vẽ dở, huỷ kéo / đổi cỡ
+  khối đang dở hoặc mới sẵn sàng kéo (khối về chỗ cũ, không ghi lịch sử, không tự lưu — `cancel-box-gesture.ts`), trả lại
+  khối đang chọn trước lúc chạm và không mở tấm trượt theo cử chỉ đó. Ngón chạm khối giữa lúc chụm không chọn / kéo khối.
+  Ngón thứ ba bị bỏ qua; nhấc một ngón mà còn ≥ 2 ngón thì chụm tiếp theo cặp mới, không nhảy khung nhìn. Màn cảm ứng /
+  điện thoại: tay nắm Transformer 20px, núm xoay cách khung 32px.
+- E2E: `apps/web/e2e/chapter-editor.mobile.spec.ts` (project `mobile`, chạm / chụm qua CDP `Input.dispatchTouchEvent`);
+  `E2E_SHOTS=<thư mục>` lưu ảnh chụp các bước.
 
 ## Phím tắt
 

@@ -9,6 +9,7 @@ import { memo } from "react";
 import { Group, Rect, Shape } from "react-konva";
 import { canvasFont, type FontKit } from "../fonts.ts";
 import { linePlacements } from "../measure.ts";
+import { boxGestureCancelling, cancelBoxGestures, duringPinch } from "./cancel-box-gesture.ts";
 import { SELECT_STROKE } from "./colors.ts";
 
 type Props = {
@@ -69,10 +70,22 @@ export const TextBoxNode = memo(function TextBoxNode({
       draggable={draggable}
       opacity={box.hidden ? 0.25 : 1}
       onMouseDown={() => onSelect(box.id)}
-      onTap={() => onSelect(box.id)}
+      // Chọn ngay lúc ngón chạm (như nhấn chuột): kéo khối chưa chọn cũng chọn nó, panel mở sau khi nhấc ngón. Ngón
+      // chạm khi đã có ngón khác trên canvas = đang chụm: không chọn.
+      onTouchStart={(e) => {
+        if (!duringPinch(e.evt)) onSelect(box.id);
+      }}
       onDblClick={() => onEdit(box.id)}
       onDblTap={() => onEdit(box.id)}
-      onDragEnd={(e) => onDragEnd(box.id, e.target.x() - w / 2, e.target.y() - h / 2)}
+      // Khối bắt đầu kéo theo một ngón chạm xuống giữa lúc chụm (`evt` = lần chạm tạo ra việc kéo): huỷ, để chụm.
+      onDragStart={(e) => {
+        const stage = e.target.getStage();
+        if (stage && duringPinch(e.evt)) cancelBoxGestures(stage);
+      }}
+      onDragEnd={(e) => {
+        if (boxGestureCancelling()) e.target.position({ x: box.x + w / 2, y: box.y + h / 2 });
+        else onDragEnd(box.id, e.target.x() - w / 2, e.target.y() - h / 2);
+      }}
     >
       <Shape
         width={w}
