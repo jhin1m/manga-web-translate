@@ -3,7 +3,8 @@
  * `at` (kẹp trong viewport), focus mục đầu bật được, ↑/↓/Home/End di chuyển, Esc / Tab / bấm ngoài / cuộn / đổi cỡ cửa
  * sổ → đóng. Esc và chọn mục trả focus về `anchor` (phần tử mở menu). `keepClear`: menu không bao giờ đè lên phần tử đó
  * (dải ảnh nhỏ trên điện thoại) — không đủ chỗ phía dưới thì lật lên ngay trên nó; phía trên cũng thiếu chỗ (điện thoại
- * xoay ngang) thì menu thấp lại vừa phần trống phía trên và cuộn bên trong.
+ * xoay ngang) thì menu thấp lại trong phần trống phía trên và cuộn bên trong, mục cuối còn thấy bị cắt khoảng một nửa để
+ * lộ ra là còn mục bên dưới.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CheckIcon } from "./tool-icons.tsx";
@@ -32,6 +33,25 @@ export const isMenuKey = (e: { key: string; shiftKey: boolean }) =>
 
 /** Menu thấp hơn nội dung: cuộn bên trong; cuộn tới cuối không kéo trang theo (cuộn ngoài menu là đóng menu). */
 const scrollBox = (maxHeight: number) => ({ maxHeight, overflowY: "auto", overscrollBehavior: "contain" }) as const;
+
+/**
+ * Chiều cao (gồm viền) cho menu chỉ có `room` px mà không hiện hết mục: đường cắt rơi đúng ranh giới hai mục thì menu
+ * trông như đã đủ mục, không ai biết còn mục bên dưới để cuộn tới. Mục bị cắt đã hiện 40–60% thì giữ nguyên `room`; không
+ * thì hạ xuống mức lớn nhất ≤ `room` mà mục cuối còn thấy hiện đúng một nửa. Không đủ chỗ cho nửa mục đầu thì giữ `room`.
+ */
+const peekHeight = (el: HTMLElement, room: number) => {
+  const frame = el.clientTop + Number.parseFloat(getComputedStyle(el).borderBottomWidth);
+  // Đáy phần thấy được, tính từ mép trong viền trên (cùng gốc với `offsetTop` của các mục).
+  const clip = room - frame;
+  let half: number | undefined;
+  for (const item of el.querySelectorAll<HTMLElement>(":scope > button")) {
+    const seen = (clip - item.offsetTop) / item.offsetHeight;
+    if (seen >= 0.4 && seen <= 0.6) return room;
+    const mid = item.offsetTop + item.offsetHeight / 2;
+    if (mid <= clip) half = mid;
+  }
+  return half === undefined ? room : half + frame;
+};
 
 export function ContextMenu(props: {
   at: MenuAt;
@@ -67,12 +87,13 @@ export function ContextMenu(props: {
     let top = Math.max(8, Math.min(props.at.y, innerHeight - height - 8));
     let maxHeight: number | undefined;
     // Không đủ chỗ phía dưới (bị kẹp lên) hoặc mở ngay trong vùng cần tránh → lật lên trên vùng đó. Phía trên cũng không
-    // đủ chỗ (điện thoại xoay ngang) → menu thấp lại vừa phần trống phía trên và cuộn bên trong, không bao giờ đè vùng đó.
+    // đủ chỗ (điện thoại xoay ngang) → menu thấp lại trong phần trống phía trên (mục cuối còn thấy bị cắt khoảng một nửa)
+    // và cuộn bên trong, không bao giờ đè vùng đó.
     const keep = props.keepClear?.getBoundingClientRect();
     if (keep && top < keep.bottom && top + height > keep.top) {
       const room = Math.max(0, keep.top - 4 - 8);
-      if (height > room) maxHeight = room;
-      top = keep.top - 4 - Math.min(height, room);
+      if (height > room) maxHeight = peekHeight(el, room);
+      top = keep.top - 4 - (maxHeight ?? height);
     }
     setPos({ left: Math.max(8, Math.min(x, innerWidth - width - 8)), top, maxHeight });
   }, [props.at, props.alignRight, props.keepClear]);
@@ -80,9 +101,21 @@ export function ContextMenu(props: {
   // Focus mục đầu sau khi menu đã đặt chỗ (lúc đo còn `visibility: hidden` → chưa focus được).
   const placed = pos !== null;
   useEffect(() => {
-    if (!placed) return;
+    const el = ref.current;
+    if (!placed || !el) return;
+    const first = el.querySelector<HTMLButtonElement>("button:not(:disabled)");
     // Mọi mục đều tắt → focus chính menu để Esc / Tab vẫn đóng được.
-    (ref.current?.querySelector<HTMLButtonElement>("button:not(:disabled)") ?? ref.current)?.focus();
+    if (!first) {
+      el.focus();
+      return;
+    }
+    first.focus({ preventScroll: true });
+    // Menu cuộn bên trong mà mục đó chưa hiện trọn: cuộn vừa đủ để nó hiện trọn và mục sau vẫn lộ một nửa (cuộn mặc định
+    // của focus đặt nó sát mép dưới, menu lại trông như đã đủ mục).
+    if (first.offsetTop + first.offsetHeight > el.scrollTop + el.clientHeight) {
+      const next = first.nextElementSibling as HTMLElement | null;
+      el.scrollTop = next ? next.offsetTop + next.offsetHeight / 2 - el.clientHeight : el.scrollHeight;
+    }
   }, [placed]);
 
   useEffect(() => {
