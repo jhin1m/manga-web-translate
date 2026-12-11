@@ -600,6 +600,7 @@
   "chapter.selectPanel.translation": "Translation",
   "chapter.shortcutHelp.note": "Single-key shortcuts don't work while typing in a field; Ctrl/Cmd+S and Ctrl/Cmd+F work even while typing.",
   "chapter.shortcutHelp.title": "Keyboard shortcuts",
+  "chapter.sourceRail.actionsAria": "Image {n} actions",
   "chapter.sourceRail.count.one": "{count} image",
   "chapter.sourceRail.count.other": "{count} images",
   "chapter.sourceRail.countSkipped.one": "{count} image · {skipped} skipped",

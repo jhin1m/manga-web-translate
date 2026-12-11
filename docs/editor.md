@@ -79,7 +79,7 @@ drawer Hoạt động lấy từ `stage-labels.ts` (mã lạ → "Đang xử lý
 upload (`source-rail.tsx`, `use-source-images.ts`): ảnh thả trong tab hiện ngay từ Blob local khi còn đang tải (cờ ở góc
 thumbnail + tooltip "Đang tải" / "Tải lỗi" / "Chưa tải"), còn lại dùng URL ký (`GET …/chapters/:id/source-files`). Bấm = xem lớn ở canvas,
 ←/→ chuyển ảnh. Xoá / Khôi phục ảnh khi còn sửa được bộ ảnh — menu chuột phải thumbnail
-(Shift+F10 / phím Menu khi đang focus) hoặc nút góc thumbnail (hiện khi rê chuột / focus): `PATCH …/chapters/:id/source-files/:fileId {skip}` đặt
+(Shift+F10 / phím Menu khi đang focus) hoặc nút góc thumbnail (hiện khi rê chuột / focus; điện thoại thay bằng nút ⋯ cạnh ảnh đang mở, mở cùng menu): `PATCH …/chapters/:id/source-files/:fileId {skip}` đặt
 `source_files.skip = 'user'` (giữ hàng để hoàn tác và để tải tiếp khớp bộ file); commit/ingest bỏ ảnh `skip`, nút
 nút "Dịch chương" đếm ảnh còn dùng. Chương đang mở ở tab khác → 423; đã có page → 409.
 
@@ -364,7 +364,9 @@ Desktop (≥ 1200px) giữ bố cục trên. Breakpoint trùng CSS (`chapter-wor
   - Panel (khối, Văn bản, Cắt mép) là **tấm trượt** ngay trên thanh đáy (`ContextPanel sheet`): chiếm hàng lưới nên canvas
     thấp đi chứ không bị che; cao tối đa 50% (Văn bản 62%) phần màn còn thấy. Thu bằng × hoặc kéo đầu tấm xuống ≥ 72px
     (hoặc vuốt nhanh, `sheetShouldClose`). Tấm trượt mở thì dải trang ẩn. Ô nhập trong tấm 16px (Safari iOS không tự phóng).
-  - Cột trang thành dải ảnh 40×56 cuộn ngang; nút ⋯ trên trang đang mở vẫn là đường mở menu trang (không cần chuột phải).
+  - Cột trang / cột ảnh gốc thành dải ảnh 44×60 cuộn ngang. Nút ⋯ (vùng chạm 44px) nằm cạnh phải ảnh đang mở, không đè lên
+    ảnh nhỏ nào, nên chạm vào ảnh nhỏ luôn là mở ảnh đó. ⋯ mở menu trang, hoặc menu ảnh gốc (Xoá / Khôi phục ảnh, đổi thứ
+    tự) khi chương còn nháp; không cần chuột phải. Dải ảnh gốc không có nút xoá ở góc từng ảnh như desktop / tablet.
   - Chọn khối bằng chạm mở panel khối sau cửa sổ chạm đúp (`Konva.dblClickWindow`), để chạm đúp sửa chữ trên ảnh không trượt
     khối khi canvas thấp đi. `chapterStore.followSelection` bật: mỗi lần khung canvas đổi cỡ (tấm trượt, bàn phím) khối đang
     chọn được cuộn cho lộ ra.

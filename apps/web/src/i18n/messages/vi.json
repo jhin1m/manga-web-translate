@@ -600,6 +600,7 @@
   "chapter.selectPanel.translation": "Dịch",
   "chapter.shortcutHelp.note": "Phím đơn không chạy khi đang gõ trong ô; Ctrl/Cmd+S và Ctrl/Cmd+F chạy cả khi đang gõ.",
   "chapter.shortcutHelp.title": "Phím tắt",
+  "chapter.sourceRail.actionsAria": "Thao tác ảnh {n}",
   "chapter.sourceRail.count.one": "{count} ảnh",
   "chapter.sourceRail.count.other": "{count} ảnh",
   "chapter.sourceRail.countSkipped.one": "{count} ảnh · đã bỏ {skipped}",
