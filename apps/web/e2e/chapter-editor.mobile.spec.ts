@@ -2,7 +2,9 @@
  * Màn chương trên điện thoại (390×844, cảm ứng — project `mobile`): chương nháp → chạm "Dịch chương" (worker giả) →
  * công cụ Chữ kéo khung bằng 1 ngón → chạm chọn khối (tấm trượt) → chạm đúp sửa chữ → kéo khối → kéo tay nắm đổi cỡ →
  * chụm 2 ngón zoom + kéo nền → từng nút thanh công cụ đáy (Tẩy chữ vẽ 1 ngón, Văn bản kéo xuống để thu) → ⋯ › Xuất.
- * Mỗi bước: không cuộn ngang, không nút nào lọt ra ngoài màn. Tablet (dọc / ngang): rail trái + panel Văn bản đè canvas.
+ * Mỗi bước: không cuộn ngang, không nút nào lọt ra ngoài màn, mọi nút / ô / chip ≥ 44px (cả lúc thanh trên hiện "Chưa
+ * lưu…"). Chụm khi ngón đầu nằm trên khối / tay nắm: canvas zoom, khối không dời / đổi cỡ, không ghi lịch sử. Chạm chọn
+ * rồi kéo ngay: tấm trượt chỉ mở sau khi nhấc ngón. Tablet (dọc / ngang): rail trái + panel Văn bản đè canvas.
  * Đặt `E2E_SHOTS=<thư mục>` để lưu ảnh chụp màn hình các bước chính.
  */
 import { join } from "node:path";
@@ -37,6 +39,40 @@ async function expectFits(page: Page) {
   expect(out).toEqual({ doc: expect.any(Number), bad: [], topOverflow: expect.any(Number) });
   expect(out.doc).toBeLessThanOrEqual(0);
   expect(out.topOverflow).toBeLessThanOrEqual(1);
+}
+
+/**
+ * Nút / ô / chip bấm được nhỏ hơn 44px trên cả trang (cách đo như `smallTargets` của app-screens.mobile.spec.ts, thêm
+ * link và mục menu): ô nhập chỉ xét chiều cao. Ô dịch trong bảng Văn bản (textarea, dòng ảo cao cố định) không tính, như
+ * spec kia. Kèm chữ trạng thái lưu trên thanh trên lúc đo (cùng một lần đọc).
+ */
+const smallTargets = (page: Page) =>
+  page.evaluate(() => {
+    const sel = [
+      "button",
+      "summary",
+      "select",
+      "a",
+      "[role=menuitem]",
+      'input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="color"])',
+    ].join(",");
+    const small: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>(sel)) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === "hidden") continue;
+      const field = el.matches("input, select");
+      if (r.height < 44 || (!field && r.width < 44)) {
+        const name = (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40);
+        small.push(`${el.tagName.toLowerCase()} "${name}" ${Math.round(r.width)}×${Math.round(r.height)}`);
+      }
+    }
+    return { small, save: document.querySelector(".cw-top .cw-edit")?.textContent ?? "" };
+  });
+
+/** Điện thoại: `expectFits` + mọi nút / ô / chip đang hiện ≥ 44px. */
+async function expectPhoneFits(page: Page) {
+  await expectFits(page);
+  expect((await smallTargets(page)).small).toEqual([]);
 }
 
 /** Chương nháp 1 ảnh (tạo + upload qua API, chưa commit) — màn chương sẽ có nút "Dịch chương". */
@@ -94,12 +130,19 @@ function touch(cdp: CDPSession) {
   };
 }
 
-/** Khung nhìn + khối của trang đang sửa (cùng instance module với app trong dev server). */
+/** Khung nhìn + khối + lịch sử của trang đang sửa (cùng instance module với app trong dev server). */
 const editorState = (page: Page) =>
   page.evaluate(async () => {
     const m = await import(/* @vite-ignore */ "/src/features/editor/store.ts");
     const s = m.editorStore.getState();
-    return { view: s.view, boxes: (s.doc?.text_boxes ?? []) as Box[], strokes: s.mask.strokes.length };
+    return {
+      view: s.view,
+      boxes: (s.doc?.text_boxes ?? []) as Box[],
+      strokes: s.mask.strokes.length,
+      past: s.history.past.length,
+      selection: s.selection,
+      save: s.save.status,
+    };
   });
 
 /** Điểm trên màn hình của toạ độ page `(x, y)` theo khung nhìn hiện tại. */
@@ -155,13 +198,13 @@ test("phone: translate, select, edit, move and resize a block by touch, use ever
   await page.goto(`/s/${state.seriesId}/c/${chapterId}`);
   const translate = page.getByRole("button", { name: "Dịch chương", exact: true });
   await expect(translate).toBeEnabled({ timeout: 30_000 });
-  await expectFits(page);
+  await expectPhoneFits(page);
   await shot(page, "phone-01-draft");
   // Chương nháp: nút Cắt mép trên thanh đáy mở tấm trượt Cắt mép, thu bằng ×.
   await page.getByRole("navigation", { name: "Công cụ" }).getByRole("button", { name: "Cắt mép", exact: true }).tap();
   const trim = page.getByRole("complementary", { name: "Cắt mép" });
   await expect(trim).toBeVisible();
-  await expectFits(page);
+  await expectPhoneFits(page);
   await trim.getByRole("button", { name: "Thu panel" }).tap();
   await expect(trim).toBeHidden();
 
@@ -183,7 +226,7 @@ test("phone: translate, select, edit, move and resize a block by touch, use ever
   expect(railBox && railBox.y + railBox.height).toBeGreaterThan(830);
   await expect(rail.getByRole("button", { name: "Hoàn tác", exact: true })).toBeVisible();
   await expect(page.getByRole("banner").getByRole("button", { name: "Xuất", exact: true })).toHaveCount(0);
-  await expectFits(page);
+  await expectPhoneFits(page);
   await shot(page, "phone-02-main");
   const progress = (await (await page.request.get(`/api/chapters/${chapterId}/progress`)).json()) as {
     pages: { id: string; ord: number }[];
@@ -193,7 +236,7 @@ test("phone: translate, select, edit, move and resize a block by touch, use ever
   // Công cụ Chữ: 1 ngón kéo khung → khối mới, sửa chữ ngay trên ảnh.
   await railButton(page, "text").tap();
   await expect(toolBar(page, "Thêm chữ")).toBeVisible();
-  await expectFits(page);
+  await expectPhoneFits(page);
   const a = await screenAt(page, 120, 300);
   const b = await screenAt(page, 560, 520);
   await finger.drag(a, b);
@@ -205,6 +248,12 @@ test("phone: translate, select, edit, move and resize a block by touch, use ever
   if (!frame) throw new Error("no canvas");
   await page.touchscreen.tap(frame.x + 8, frame.y + 8);
   await expect(edit).toHaveCount(0);
+  // Vừa sửa: thanh trên hiện trạng thái chưa lưu (chữ dài nhất) — ⋯, ‹, chip và cụm Chạy vẫn ≥ 44px, không bị bóp.
+  const unsaved = await smallTargets(page);
+  expect(unsaved.save).toMatch(/Chưa lưu|Đang lưu/);
+  expect(unsaved.small).toEqual([]);
+  await expectFits(page);
+  await shot(page, "phone-02b-unsaved");
   const created = (await editorState(page)).boxes.find((x) => x.text === "Xin chào bạn");
   if (!created) throw new Error("box not created");
   await expect(page.getByRole("status", { name: "Khoá chương" })).toContainText("Đã lưu", { timeout: 10_000 });
@@ -223,7 +272,7 @@ test("phone: translate, select, edit, move and resize a block by touch, use ever
   const railNow = await rail.boundingBox();
   expect(sheetBox && railNow && sheetBox.y + sheetBox.height).toBeLessThanOrEqual((railNow?.y ?? 0) + 1);
   await expect(page.getByRole("complementary", { name: "Danh sách trang" })).toBeHidden();
-  await expectFits(page);
+  await expectPhoneFits(page);
   await shot(page, "phone-03-sheet");
 
   // Chạm đúp sửa chữ trên ảnh (khối vẫn lộ trên canvas đã thấp đi).
@@ -257,7 +306,7 @@ test("phone: translate, select, edit, move and resize a block by touch, use ever
   await expect
     .poll(async () => (await savedBox(page, pageId, created.id))?.w ?? 0, { timeout: 10_000 })
     .toBeGreaterThan(before.w + 10);
-  await expectFits(page);
+  await expectPhoneFits(page);
 
   // Chụm 2 ngón phóng to, rồi 1 ngón kéo nền để di chuyển canvas.
   await page.getByRole("button", { name: "Thu panel" }).tap();
@@ -277,15 +326,15 @@ test("phone: translate, select, edit, move and resize a block by touch, use ever
   await zoom.tap();
   await zoom.tap();
   await expect(zoom).toHaveAttribute("data-fit", "true");
-  await expectFits(page);
+  await expectPhoneFits(page);
 
   // Từng nút của thanh đáy.
   await railButton(page, "ocr").tap();
   await expect(toolBar(page, "Quét chữ")).toBeVisible();
-  await expectFits(page);
+  await expectPhoneFits(page);
   await railButton(page, "brush").tap();
   await expect(toolBar(page, "Tuỳ chọn Tẩy chữ")).toBeVisible();
-  await expectFits(page);
+  await expectPhoneFits(page);
   const strokes = (await editorState(page)).strokes;
   await finger.drag(await screenAt(page, 100, 700), await screenAt(page, 300, 760));
   await expect.poll(async () => (await editorState(page)).strokes).toBe(strokes + 1);
@@ -296,7 +345,7 @@ test("phone: translate, select, edit, move and resize a block by touch, use ever
   await expect(doc).toBeVisible();
   await expect(doc.getByRole("tablist")).toBeVisible();
   await expect(page.getByLabel("Bản dịch trang 1 vùng 1", { exact: true })).toBeVisible();
-  await expectFits(page);
+  await expectPhoneFits(page);
   await shot(page, "phone-07-text-sheet");
   // Kéo đầu tấm trượt xuống = thu (đo sau khi tấm trượt đã trượt lên xong).
   await doc.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
@@ -311,12 +360,12 @@ test("phone: translate, select, edit, move and resize a block by touch, use ever
   await page.getByRole("button", { name: /^Thêm thao tác/ }).tap();
   const menu = page.getByRole("menu");
   await expect(menu.getByRole("menuitem", { name: "Hoạt động", exact: true })).toBeVisible();
-  await expectFits(page);
+  await expectPhoneFits(page);
   await shot(page, "phone-08-more-menu");
   await menu.getByRole("menuitem", { name: "Xuất", exact: true }).tap();
   const dlg = page.getByRole("dialog", { name: "Xuất chương" });
   await expect(dlg).toBeVisible();
-  await expectFits(page);
+  await expectPhoneFits(page);
   await shot(page, "phone-09-export");
   await dlg.getByRole("button", { name: "Tải chương (.zip)", exact: true }).tap();
   await expect(dlg.getByText(/Đang chờ|Đang xuất/).first()).toBeVisible();
@@ -328,9 +377,292 @@ test("phone: translate, select, edit, move and resize a block by touch, use ever
   await expect(toast.getByRole("button", { name: "Tải xuống" })).toBeVisible({ timeout: 60_000 });
   exported = true;
   await exporter;
-  await expectFits(page);
+  await expectPhoneFits(page);
 
   expect(pageErrors).toEqual([]);
+});
+
+/** Chương đã dịch (1 trang 720×1000) + 1 khối to vẽ bằng công cụ Chữ, đã lưu, không chọn gì. */
+async function readyWithBlock(page: Page, number: string, finger: ReturnType<typeof touch>) {
+  await login(page);
+  const chapterId = await apiReadyChapter(page, number);
+  await page.goto(`/s/${state.seriesId}/c/${chapterId}`);
+  await expect(page.locator(".ed-canvas canvas").first()).toBeVisible();
+  await railButton(page, "text").tap();
+  await expect(toolBar(page, "Thêm chữ")).toBeVisible();
+  await finger.drag(await screenAt(page, 100, 250), await screenAt(page, 600, 500));
+  const edit = page.getByRole("textbox", { name: "Sửa chữ", exact: true });
+  await edit.fill("Khối to");
+  const frame = await page.locator(".ed-canvas").boundingBox();
+  if (!frame) throw new Error("no canvas");
+  await page.touchscreen.tap(frame.x + 8, frame.y + 8);
+  await expect(edit).toHaveCount(0);
+  await expect.poll(async () => (await editorState(page)).save, { timeout: 10_000 }).toBe("saved");
+  const st = await editorState(page);
+  const box = st.boxes.find((b) => b.text === "Khối to");
+  if (!box) throw new Error("box not created");
+  expect(st.selection).toBeNull();
+  return { box, chapterId };
+}
+
+/** Hai ngón: A chạm (và di `preMove` nếu có), rồi B chạm; cả hai di xa nhau thêm `spread` px mỗi ngón theo trục A→B. */
+async function pinchFrom(cdp: CDPSession, a0: Pt, b: Pt, spread: number, preMove?: Pt) {
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", pts: Pt[]) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: pts.map((p, id) => ({ x: Math.round(p.x), y: Math.round(p.y), id })),
+    });
+  await send("touchStart", [a0]);
+  const a = preMove ? { x: a0.x + preMove.x, y: a0.y + preMove.y } : a0;
+  if (preMove) await send("touchMove", [a]);
+  await send("touchStart", [a, b]);
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  const u = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+  const steps = 10;
+  for (let i = 1; i <= steps; i++) {
+    const d = (spread * i) / steps;
+    await send("touchMove", [
+      { x: a.x - u.x * d, y: a.y - u.y * d },
+      { x: b.x + u.x * d, y: b.y + u.y * d },
+    ]);
+  }
+  await send("touchEnd", []);
+  const r = (p: Pt) => ({ x: Math.round(p.x), y: Math.round(p.y) });
+  const [ra, rb] = [r(a), r(b)];
+  const d0 = Math.hypot(rb.x - ra.x, rb.y - ra.y);
+  const end = (p: Pt, k: number) => r({ x: p.x + k * u.x * spread, y: p.y + k * u.y * spread });
+  const [ea, eb] = [end(a, -1), end(b, 1)];
+  return Math.hypot(eb.x - ea.x, eb.y - ea.y) / d0;
+}
+
+test("phone: pinching with a finger on a block zooms the canvas and never moves, resizes or saves the block", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const pageErrors: string[] = [];
+  page.on("pageerror", (e) => pageErrors.push(e.message));
+  const cdp = await page.context().newCDPSession(page);
+  const finger = touch(cdp);
+  const { box, chapterId } = await readyWithBlock(page, "8301", finger);
+  const zoom = page.locator(".cw-pager .cw-zoom-btn");
+  const fitAgain = async () => {
+    for (let i = 0; i < 3 && (await zoom.getAttribute("data-fit")) !== "true"; i++) await zoom.tap();
+    await expect(zoom).toHaveAttribute("data-fit", "true");
+  };
+  const at = (b: Box, fx: number, fy: number) => screenAt(page, b.x + b.w * fx, b.y + b.h * fy);
+
+  // Ngón A đứng yên giữa khối, ngón B ngoài khối; A đã di 6px (khối đã thành "đang kéo") rồi B mới chạm; cả hai ngón
+  // trên khối.
+  for (const variant of ["still", "moved-first", "both-on-block"] as const) {
+    const before = await editorState(page);
+    const c = await at(box, 0.5, 0.5);
+    const [a, b] =
+      variant === "both-on-block" ? [await at(box, 0.5, 0.3), await at(box, 0.5, 0.7)] : [c, { x: c.x, y: c.y + 160 }];
+    const ratio = await pinchFrom(cdp, a, b, 60, variant === "moved-first" ? { x: 0, y: -6 } : undefined);
+    const after = await editorState(page);
+    const moved = after.boxes.find((x) => x.id === box.id) as Box;
+    expect(after.view.scale, variant).toBeCloseTo(before.view.scale * ratio, 2);
+    expect({ x: moved.x, y: moved.y, w: moved.w, h: moved.h }, variant).toEqual({
+      x: box.x,
+      y: box.y,
+      w: box.w,
+      h: box.h,
+    });
+    expect(after.past, variant).toBe(before.past);
+    expect(after.selection, variant).toBeNull();
+    // Cử chỉ hai ngón không mở tấm trượt (đợi quá cửa sổ chạm đúp).
+    await page.waitForTimeout(700);
+    await expect(blockPanel(page), variant).toBeHidden();
+    await fitAgain();
+  }
+
+  // Khối đang chọn (tấm trượt mở): ngón A đang kéo tay nắm góc rồi B chạm trong khối; A giữa khối rồi B chạm tay nắm góc.
+  // Không đổi cỡ, khối vẫn đang chọn, tấm trượt vẫn mở.
+  const c = await at(box, 0.5, 0.5);
+  await page.touchscreen.tap(c.x, c.y);
+  await expect(blockPanel(page)).toBeVisible();
+  await page.waitForTimeout(400);
+  for (const variant of ["finger-on-anchor", "second-finger-on-anchor"] as const) {
+    const before = await editorState(page);
+    const corner = await at(box, 1, 1);
+    const inside = await at(box, 0.3, 0.5);
+    const ratio =
+      variant === "finger-on-anchor"
+        ? await pinchFrom(cdp, corner, inside, 40, { x: 8, y: 8 })
+        : await pinchFrom(cdp, inside, corner, 40);
+    const after = await editorState(page);
+    const kept = after.boxes.find((x) => x.id === box.id) as Box;
+    expect(after.view.scale, variant).toBeCloseTo(before.view.scale * ratio, 2);
+    expect({ x: kept.x, y: kept.y, w: kept.w, h: kept.h }, variant).toEqual({ x: box.x, y: box.y, w: box.w, h: box.h });
+    expect(after.past, variant).toBe(before.past);
+    expect(after.selection, variant).toBe(box.id);
+    await expect(blockPanel(page), variant).toBeVisible();
+    await fitAgain();
+    await page.waitForTimeout(300);
+  }
+
+  // Không có gì được tự lưu: bản trên server giữ nguyên khung khối (quá thời gian chờ tự lưu).
+  await page.waitForTimeout(2_500);
+  expect((await editorState(page)).save).toBe("saved");
+  const progress = (await (await page.request.get(`/api/chapters/${chapterId}/progress`)).json()) as {
+    pages: { id: string; ord: number }[];
+  };
+  const pageId = progress.pages.find((p) => p.ord === 0)?.id ?? "";
+  const server = await savedBox(page, pageId, box.id);
+  expect(server && { x: server.x, y: server.y, w: server.w, h: server.h }).toEqual({
+    x: box.x,
+    y: box.y,
+    w: box.w,
+    h: box.h,
+  });
+  expect(pageErrors).toEqual([]);
+});
+
+test("phone: tap a block then drag it right away — the sheet opens only after the finger lifts, the block follows the finger", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const cdp = await page.context().newCDPSession(page);
+  const finger = touch(cdp);
+  const { box } = await readyWithBlock(page, "8302", finger);
+  const { view } = await editorState(page);
+  const c = await screenAt(page, box.x + box.w / 2, box.y + box.h / 2);
+  await page.touchscreen.tap(c.x, c.y);
+  await page.waitForTimeout(150);
+  // Kéo chính khối đó xuống 80px trong ~700ms: hết cửa sổ chạm đúp giữa lúc kéo.
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", pts: Pt[]) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: pts.map((p, id) => ({ x: Math.round(p.x), y: Math.round(p.y), id })),
+    });
+  const sheetOpen = () => page.evaluate(() => document.querySelector(".cw")?.hasAttribute("data-sheet") ?? false);
+  const opened: boolean[] = [];
+  await send("touchStart", [c]);
+  for (let i = 1; i <= 14; i++) {
+    await send("touchMove", [{ x: c.x, y: c.y + (80 * i) / 14 }]);
+    await page.waitForTimeout(50);
+    opened.push(await sheetOpen());
+  }
+  await send("touchEnd", []);
+  expect(opened.filter(Boolean)).toEqual([]);
+  await expect(blockPanel(page)).toBeVisible();
+  const moved = (await editorState(page)).boxes.find((x) => x.id === box.id) as Box;
+  expect(moved.x).toBeCloseTo(box.x, 0);
+  expect(Math.abs(moved.y - box.y - Math.round(80) / view.scale)).toBeLessThan(2);
+});
+
+test("phone: a third finger is ignored, lifting one of the pinching fingers keeps pinching with the new pair without a jump", async ({
+  page,
+}) => {
+  await login(page);
+  const chapterId = await apiReadyChapter(page, "8303");
+  await page.goto(`/s/${state.seriesId}/c/${chapterId}`);
+  await expect(page.locator(".ed-canvas canvas").first()).toBeVisible();
+  // CDP chỉ nhấc được mọi ngón cùng lúc (sau `touchEnd`, ngón còn lại không di được nữa): gửi thẳng PointerEvent chạm vào
+  // lớp Konva — đúng đường canvas đọc ngón tay.
+  const ptr = (type: "pointerdown" | "pointermove" | "pointerup", id: number, p: Pt) =>
+    page.evaluate(
+      ({ type, id, p }) => {
+        document.querySelector(".ed-canvas .konvajs-content")?.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId: id,
+            pointerType: "touch",
+            isPrimary: id === 1,
+            clientX: p.x,
+            clientY: p.y,
+            button: type === "pointermove" ? -1 : 0,
+            buttons: type === "pointerup" ? 0 : 1,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      },
+      { type, id, p },
+    );
+  const f = await page.locator(".ed-canvas").boundingBox();
+  if (!f) throw new Error("no canvas");
+  const a = { x: Math.round(f.x + f.width / 2), y: Math.round(f.y + f.height * 0.3) };
+  const b = { x: a.x, y: a.y + 160 };
+  const c = { x: b.x + 60, y: b.y + 20 };
+  const fit = (await editorState(page)).view;
+  await ptr("pointerdown", 1, a);
+  await ptr("pointerdown", 2, b);
+  const b1 = { x: b.x, y: b.y + 20 };
+  await ptr("pointermove", 2, b1);
+  expect((await editorState(page)).view.scale).toBeCloseTo((fit.scale * 180) / 160, 3);
+  // Ngón thứ ba chạm: bị bỏ qua, khung nhìn không đổi.
+  await ptr("pointerdown", 3, c);
+  const s0 = (await editorState(page)).view;
+  expect(s0.scale).toBeCloseTo((fit.scale * 180) / 160, 3);
+  // Nhấc A (ngón tạo mốc chụm): chụm tiếp theo cặp B–C (cách 60px) — B nhích 3px về phía C chỉ đổi zoom theo tỉ lệ B–C,
+  // khung nhìn không nhảy.
+  await ptr("pointerup", 1, a);
+  await ptr("pointermove", 2, { x: b1.x + 3, y: b1.y });
+  const s1 = (await editorState(page)).view;
+  await ptr("pointerup", 2, { x: b1.x + 3, y: b1.y });
+  await ptr("pointerup", 3, c);
+  expect(s1.scale).toBeCloseTo((s0.scale * 57) / 60, 3);
+  expect(Math.abs(s1.x - s0.x) + Math.abs(s1.y - s0.y)).toBeLessThan(20);
+});
+
+test("phone: a sheet closed in the middle of a drag keeps its slide-back animation the next time it opens", async ({
+  page,
+}) => {
+  const cdp = await page.context().newCDPSession(page);
+  const { box: b } = await readyWithBlock(page, "8304", touch(cdp));
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", pts: Pt[]) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: pts.map((p, id) => ({ x: Math.round(p.x), y: Math.round(p.y), id })),
+    });
+  const open = async () => {
+    const at = await screenAt(page, b.x + b.w / 2, b.y + b.h / 2);
+    await page.touchscreen.tap(at.x, at.y);
+    await expect(blockPanel(page)).toBeVisible();
+    await blockPanel(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  };
+  await open();
+  // Kéo đầu tấm trượt xuống một đoạn ngắn, đang giữ ngón thì Esc (bỏ chọn khối → tấm trượt thu), rồi nhấc ngón.
+  const head = await blockPanel(page).locator(".cw-panel-head").boundingBox();
+  if (!head) throw new Error("no sheet head");
+  const from = { x: head.x + 60, y: head.y + 10 };
+  await send("touchStart", [from]);
+  for (let i = 1; i <= 4; i++) await send("touchMove", [{ x: from.x, y: from.y + 8 * i }]);
+  await page.keyboard.press("Escape");
+  await expect(blockPanel(page)).toBeHidden();
+  await send("touchEnd", []);
+  await open();
+  expect(
+    await blockPanel(page).evaluate((el) => ({
+      inline: el.style.transition,
+      transform: el.style.transform,
+      computed: getComputedStyle(el).transitionDuration,
+    })),
+  ).toEqual({ inline: "", transform: "", computed: "0.18s" });
+});
+
+test("rail tooltips show for any pointer that can hover, not only the primary one (touch laptops with a mouse)", async ({
+  page,
+}) => {
+  // Chrome không giả lập được máy báo con trỏ chính là ngón tay mà vẫn có chuột (`hover: none` + `any-hover: hover`):
+  // kiểm điều kiện media của quy tắc hiện tooltip khi rê chuột. Màn chỉ có cảm ứng (`any-hover: none`) vẫn không hiện —
+  // test tablet bên dưới; desktop có chuột như trước — rail-text-export.spec.ts.
+  await login(page);
+  const chapterId = await apiReadyChapter(page, "8305");
+  await page.goto(`/s/${state.seriesId}/c/${chapterId}`);
+  await expect(page.locator(".ed-canvas canvas").first()).toBeVisible();
+  const media = await page.evaluate(() => {
+    const out: string[] = [];
+    const walk = (rules: CSSRuleList, cond: string | null) => {
+      for (const r of rules) {
+        if (r instanceof CSSMediaRule) walk(r.cssRules, r.conditionText);
+        else if (r instanceof CSSStyleRule && r.selectorText === ".cw-toolbtn:hover .cw-tip") out.push(cond ?? "");
+      }
+    };
+    for (const sheet of document.styleSheets) walk(sheet.cssRules, null);
+    return out;
+  });
+  expect(media).toEqual(["(any-hover: hover)"]);
 });
 
 for (const vp of [
