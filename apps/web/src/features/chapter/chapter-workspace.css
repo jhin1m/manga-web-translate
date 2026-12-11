@@ -1417,6 +1417,11 @@ label.cw-field-head {
 
 /* Điện thoại: thanh trên · canvas · tấm trượt (panel) · dải trang ngang · thanh công cụ đáy. */
 @media (max-width: 767px) {
+  /* Ô Dịch của bảng Văn bản: vùng chạm 44px, dòng ảo cao theo (`ROW_H_PHONE` trong text-table.tsx). */
+  .cw-tr textarea {
+    height: 44px;
+    padding: 11px 6px;
+  }
   .cw {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 52px auto minmax(0, 1fr) auto auto auto;
