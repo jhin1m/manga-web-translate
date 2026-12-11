@@ -372,8 +372,10 @@ Desktop (≥ 1200px) giữ bố cục trên. Breakpoint trùng CSS (`chapter-wor
     lần bấm ⋯ bằng ngón hoặc chuột trong 400ms sau khi nút vừa hiện hay dời chỗ bị bỏ qua (`tap-guard.ts`; bàn phím không
     bị chặn), và menu của dải ảnh (⋯, nhấn giữ) mở phía trên dải và không bao giờ đè lên dải (`ContextMenu keepClear`),
     không che ⋯ hay ảnh nhỏ nào. Phía trên dải không đủ chỗ cho cả menu (điện thoại xoay ngang, ví dụ 667×320 hay
-    640×300) thì menu thấp lại vừa phần trống phía trên dải (chừa lề) và cuộn bên trong để tới mục cuối. Vì vậy chạm
-    thêm vào chỗ cũ chỉ đóng menu, không đổi thứ tự, xoá ảnh hay quét lại / ẩn trang.
+    640×300) thì menu thấp lại trong phần trống phía trên dải (chừa lề) và cuộn bên trong để tới mục cuối. Chiều cao đó
+    được làm tròn xuống để mục cuối còn thấy luôn bị cắt khoảng một nửa (không bao giờ cắt đúng ranh giới hai mục), nên
+    nhìn là biết còn mục bên dưới như "Xoá ảnh n" hay "Ẩn trang n". Vì vậy chạm thêm vào chỗ cũ chỉ đóng menu, không đổi
+    thứ tự, xoá ảnh hay quét lại / ẩn trang.
   - Chọn khối bằng chạm mở panel khối sau cửa sổ chạm đúp (`Konva.dblClickWindow`), để chạm đúp sửa chữ trên ảnh không trượt
     khối khi canvas thấp đi. `chapterStore.followSelection` bật: mỗi lần khung canvas đổi cỡ (tấm trượt, bàn phím) khối đang
     chọn được cuộn cho lộ ra.

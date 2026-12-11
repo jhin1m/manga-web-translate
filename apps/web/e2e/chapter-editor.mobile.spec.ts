@@ -9,7 +9,8 @@
  * mở nằm cạnh, không đè lên ảnh nhỏ nào; xoá / khôi phục ảnh gốc qua ⋯. Chạm 2–3 lần liên tiếp vào chỗ cũ của ảnh nhỏ
  * bên phải ảnh đang mở (⋯ vừa hiện đúng chỗ đó): lần bấm ⋯ quá sớm bị bỏ qua, menu ⋯ mở phía trên dải nên không che ⋯
  * hay ảnh nhỏ nào — không đổi thứ tự, không xoá / ẩn gì. Điện thoại xoay ngang thấp (667×320, 640×300): phía trên dải
- * không đủ chỗ cho cả menu ⋯ nên menu thấp lại và cuộn bên trong, vẫn không đè dải; chạm ⋯ lần nữa chỉ đóng menu.
+ * không đủ chỗ cho cả menu ⋯ nên menu thấp lại và cuộn bên trong, vẫn không đè dải; chạm ⋯ lần nữa chỉ đóng menu. Quét
+ * chiều cao 270–392 ở bề ngang 667: menu cuộn được thì mục cuối còn thấy luôn bị cắt khoảng một nửa.
  * Đặt `E2E_SHOTS=<thư mục>` để lưu ảnh chụp màn hình các bước chính.
  */
 import { join } from "node:path";
@@ -194,6 +195,31 @@ async function scrollMenuToLast(page: Page, cdp: CDPSession) {
   expect(await hitAt(page, last.at)).toBe(last.label);
   return last.label;
 }
+
+/**
+ * Menu đang mở cuộn bên trong (thấp hơn nội dung): mục cuối còn thấy được (dù chỉ một phần) và phần chiều cao của nó
+ * đang hiện (0–1), mục đang focus có hiện trọn không, cùng các mục thấp hơn 44px. `null` khi menu không cuộn (hiện đủ
+ * mục).
+ */
+const menuPeek = (page: Page) =>
+  page.evaluate(() => {
+    const menu = document.querySelector<HTMLElement>(".cw-ctx-menu");
+    if (!menu || menu.scrollHeight <= menu.clientHeight) return null;
+    const top = menu.getBoundingClientRect().top + menu.clientTop;
+    const bottom = top + menu.clientHeight;
+    let last = { label: "", seen: 0 };
+    let focusWhole = false;
+    const small: string[] = [];
+    for (const b of menu.querySelectorAll(":scope > button")) {
+      const r = b.getBoundingClientRect();
+      const label = b.textContent?.trim() ?? "";
+      if (r.height < 44) small.push(`${label} ${r.height}px`);
+      const seen = Math.min(bottom, r.bottom) - Math.max(top, r.top);
+      if (seen > 0.5) last = { label, seen: seen / r.height };
+      if (b === document.activeElement) focusWhole = seen >= r.height - 0.5;
+    }
+    return { ...last, focusWhole, small };
+  });
 
 /** Ảnh gốc của chương theo thứ tự ghép: `id:skip`. */
 const sourceFiles = async (page: Page, chapterId: string) =>
@@ -947,6 +973,64 @@ for (const [i, vp] of [
     expect(pageErrors).toEqual([]);
   });
 }
+
+// Quét chiều cao điện thoại xoay ngang ở bề ngang 667: menu ⋯ của dải phải cuộn thì mục cuối còn thấy luôn bị cắt khoảng
+// một nửa. Cắt đúng ranh giới hai mục thì menu trông như đã đủ mục: "Xoá ảnh n" / "Ẩn trang n" khuất mà không có dấu hiệu
+// nào để biết phải cuộn.
+test("phone landscape 667 wide, heights 270–392: a ⋯ menu that scrolls always shows its last visible item cut about in half, never whole or hidden, and never covers the strip", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const pageErrors: string[] = [];
+  page.on("pageerror", (e) => pageErrors.push(e.message));
+  await page.setViewportSize({ width: 667, height: 392 });
+  await login(page);
+  const draft = await draftChapter(page, "8241", 5);
+  const ready = await apiReadyChapter(page, "8242", { pagesPerSource: 3 });
+  await editEveryPage(page, ready);
+  const writes = trackWrites(page);
+  const menu = page.getByRole("menu");
+  const bad: string[] = [];
+  for (const [url, strip, name] of [
+    [
+      `/s/${state.seriesId}/c/${draft}`,
+      page.getByRole("complementary", { name: "Danh sách ảnh gốc" }),
+      "Thao tác ảnh 1",
+    ],
+    [`/s/${state.seriesId}/c/${ready}`, pageThumbs(page), "Thao tác trang 1"],
+  ] as const) {
+    await page.setViewportSize({ width: 667, height: 392 });
+    await page.goto(url);
+    const more = strip.getByRole("button", { name, exact: true });
+    await expect(more).toBeVisible({ timeout: 30_000 });
+    let scrolls = 0;
+    for (let h = 270; h <= 392; h += 4) {
+      await page.setViewportSize({ width: 667, height: h });
+      await settle(page);
+      const at = await centerOf(more);
+      await page.touchscreen.tap(at.x, at.y);
+      await expect(menu, `${name} ${h}: menu mở`).toHaveCount(1);
+      for (const b of await menuClear(page)) bad.push(`${name} ${h}: ${b}`);
+      const under = await hitAt(page, at);
+      if (under !== name) bad.push(`${name} ${h}: dưới tâm ⋯ là "${under}"`);
+      const peek = await menuPeek(page);
+      if (peek) {
+        scrolls++;
+        if (peek.seen < 0.25 || peek.seen > 0.75)
+          bad.push(`${name} ${h}: mục cuối còn thấy "${peek.label}" hiện ${Math.round(peek.seen * 100)}%`);
+        if (!peek.focusWhole) bad.push(`${name} ${h}: mục đang focus không hiện trọn`);
+        for (const s of peek.small) bad.push(`${name} ${h}: mục thấp hơn 44px: ${s}`);
+      }
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+    }
+    // Quét phải có đủ các mức menu bị giới hạn chiều cao, không thì kiểm trên không có gì để kiểm.
+    expect(scrolls, `${name}: số mức chiều cao mà menu cuộn bên trong`).toBeGreaterThanOrEqual(10);
+  }
+  expect(bad).toEqual([]);
+  expect(writes).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
 
 /** Chương đã dịch (1 trang 720×1000) + 1 khối to vẽ bằng công cụ Chữ, đã lưu, không chọn gì. */
 async function readyWithBlock(page: Page, number: string, finger: ReturnType<typeof touch>) {
