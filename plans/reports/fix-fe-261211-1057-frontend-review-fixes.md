@@ -12,7 +12,8 @@ Nhánh `fix/review-frontend`, tách từ dfcf20c. Đã sửa đủ 6 lỗi trong
 | N2 | d6649e7 | Đổi `@media (hover: hover)` thành `@media (any-hover: hover)` cho tooltip rail. |
 | B2 | e1cb8b6 | Chỉ sửa CSS, đặt trong `@media (max-width: 767px)` của `chapter-workspace.css`. Nút, ô nhập, chip, summary và link trên màn chương cao ít nhất 44px. Các nút ←, Chạy, ⋯ không co lại. Chip trạng thái co trước, và nhường chỗ khi đang hiện trạng thái lưu (Chưa lưu, Đang lưu, Lỗi lưu). Nút thao tác trang giữ hình 24px nhưng vùng chạm là 44px. |
 | N4 | 5ea3470 | `useMedia` dùng một hàm subscribe cố định cho mỗi query (`mediaSubscriber`), nên không còn đăng ký lại sau mỗi lần render. Khi tấm trượt bị thu giữa lúc kéo, inline `transition: none` được xoá cùng với `transform`. |
-| Test | 1087a74 | Thêm vào `chapter-editor.mobile.spec.ts` các phần: đo vùng chạm ở mọi bước của test điện thoại, gồm cả bước "Chưa lưu"; 5 kiểu chụm có ngón trên khối hoặc tay nắm; chạm rồi kéo ngay; ngón thứ ba; tấm trượt thu giữa lúc kéo; điều kiện media của tooltip. Thêm `use-media.test.ts`. |
+| B2, bảng Văn bản | f55b005 | Được điều phối đồng ý mở rộng phạm vi B2 sang JS. Trên điện thoại (≤ 767px), dòng ảo của bảng Văn bản cao 52px và ô Dịch cao 44px. Khi màn hình đổi qua lại breakpoint, vị trí các dòng được tính lại. Desktop giữ `ROW_H = 40`. |
+| Test | 1087a74 | Thêm vào `chapter-editor.mobile.spec.ts` các phần: đo vùng chạm ở mọi bước của test điện thoại, gồm cả bước "Chưa lưu"; 5 kiểu chụm có ngón trên khối hoặc tay nắm; chạm rồi kéo ngay; ngón thứ ba; tấm trượt thu giữa lúc kéo; điều kiện media của tooltip. Thêm `use-media.test.ts`. Sau đó e80338e thêm phép đo ô Dịch của bảng Văn bản: `smallTargets` nay tính cả textarea, và test kiểm ô nằm gọn trong dòng, các dòng nối tiếp không chồng lên nhau. |
 
 ## Bằng chứng
 
@@ -26,6 +27,7 @@ Tất cả lệnh e2e chạy trong `apps/web`, qua khoá `lockf …/heavy.lock n
 - N3: scale là 0,177, đúng ra phải là 0,531, nghĩa là khung nhìn nhảy khi ngón thứ ba chạm hoặc khi nhấc một ngón.
 - N4: `transition` là `none`, thời lượng 0s, đúng ra phải là "" và 0.18s.
 - N2: điều kiện media là `(hover: hover)`, đúng ra phải là `(any-hover: hover)`.
+- B2, bảng Văn bản: đưa `text-table.tsx` và CSS về bản trước f55b005 thì test điện thoại chính đỏ, báo 3 ô dịch kích thước 140×30.
 
 Sau khi kiểm, mã nguồn được khôi phục và `shasum -c` báo OK.
 
@@ -34,10 +36,11 @@ Sau khi kiểm, mã nguồn được khôi phục và `shasum -c` báo OK.
 - `playwright test --project=mobile e2e/chapter-editor.mobile.spec.ts`: 8/8 xanh, chạy sau thay đổi cuối cùng.
 - `playwright test --project=mobile` (toàn bộ project): 17/17 xanh.
 - Desktop (editor, block-panel, chapter-topbar, chapter-tools, rail-text-export, proofread, trim-auto-drop, trim-learn-band, trim-source, draft-wheel-flip): 71 xanh. `block-panel:317` đỏ, lỗi này đã đỏ sẵn trên main (issue #7). Chạy lại `editor` và `block-panel` sau thay đổi cuối: 43 xanh, chỉ `block-panel:317` đỏ như trên.
+- Sau khi sửa bảng Văn bản: spec mobile màn chương 8/8 xanh; toàn bộ project mobile 17/17 xanh; desktop `rail-text-export` và `proofread` 10/10 xanh.
 - `vitest run src/features/editor/use-media.test.ts src/features/chapter/context-panel.test.ts`: 5/5 xanh.
 - `pnpm typecheck` (web) sạch; `biome check apps/web/src/features apps/web/e2e docs` sạch.
 
-**B2, đo thủ công.** Probe đo mọi trạng thái ở 390×844: nháp, cắt viền, màn chính, thanh chữ, Chưa lưu, tấm trượt khối, thanh tẩy và quét chữ, tab tài liệu, tìm/thay, glossary, đọc soát, menu ⋯, popover Chạy, popover meta. Mọi phần tử đều ≥ 44px, trừ textarea của bảng tài liệu (xem "Phát hiện ngoài phạm vi"). Khi Chưa lưu: chip ẩn, "🔒 Chưa lưu" hiện đủ, ⋯ rộng 44px.
+**B2, đo thủ công.** Probe đo mọi trạng thái ở 390×844: nháp, cắt viền, màn chính, thanh chữ, Chưa lưu, tấm trượt khối, thanh tẩy và quét chữ, tab tài liệu, tìm/thay, glossary, đọc soát, menu ⋯, popover Chạy, popover meta. Mọi phần tử đều ≥ 44px. Ô Dịch của bảng tài liệu ban đầu chỉ cao 30px, đã sửa ở f55b005. Khi Chưa lưu: chip ẩn, "🔒 Chưa lưu" hiện đủ, ⋯ rộng 44px.
 
 ## Quyết định đã tự chốt
 
@@ -54,7 +57,6 @@ Sau khi kiểm, mã nguồn được khôi phục và `shasum -c` báo OK.
 
 ## Phát hiện ngoài phạm vi
 
-- Textarea dịch trong bảng tài liệu trên điện thoại chỉ cao 30px, nằm trong hàng ảo 40px. Chiều cao hàng do JS cố định (`ROW_H = 40` trong `text-table.tsx`), nên chỉ sửa CSS không đủ. Cần đổi `ROW_H` theo breakpoint.
 - `smallTargets` nên được chuyển vào `e2e/helpers.ts` để các màn khác dùng chung.
 - Chưa thử trên Safari iOS thật, vì Playwright mobile dùng Chromium (Pixel 7).
 - Sai sót quy trình: có một lần thử media (`hover.spec.ts`, chỉ mở about:blank) chạy không qua khoá, với cấu hình có webServer và globalSetup, tức là có reset DB `mtl_test_e2e`. Lệnh xong trong 2,4s, và cổng 8797/5181 đang trống, cho thấy lúc đó không có lần chạy e2e nào khác. Các lần thử sau dùng cấu hình không có server.
