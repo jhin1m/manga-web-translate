@@ -351,6 +351,36 @@ trackpad) → sang trang sau (trước), cùng đường `session.activate` như
 `prefers-reduced-motion`. Sau mỗi lần đổi khoá ≥ 600ms và tới khi quán tính dứt (ngắt ≥ 300ms), tối đa 1,5s kể từ lần đổi; Ctrl/Cmd/Shift+cuộn,
 cuộn ngang, đang sửa chữ, đang giữ nút chuột (kéo box/canvas), trang đầu/cuối không đổi trang. Trong lúc khoá, wheel cùng hướng bị nuốt (không cuộn page mới) nên trang mới luôn vào đúng đầu/cuối; wheel ngược hướng vẫn cuộn page bình thường (chưa đổi trang). Hết trần 1,5s mà wheel vẫn đến liên tục thì thôi nuốt nhưng vẫn chưa cho đổi trang cho tới khi ngắt ≥ 300ms (cú vuốt dài trên page nằm trọn khung không lật thêm trang thứ hai); page cao hơn khung đã cuộn rời mép thì cuộn đều tới cuối page lại lật tiếp, không cần ngắt. Logic thuần ở `wheel-page-flip.ts`.
 
+## Điện thoại và tablet (cảm ứng)
+
+Desktop (≥ 1200px) giữ bố cục trên. Breakpoint trùng CSS (`chapter-workspace.css`, cuối file) và `features/editor/use-media.ts`
+(`usePhone`, `TABLET_QUERY`, `COARSE_QUERY`).
+
+- **Điện thoại (≤ 767px)** — lưới một cột: thanh trên · băng cảnh báo · canvas · tấm trượt · dải trang · thanh công cụ đáy.
+  - Thanh trên chỉ còn ‹ (tên series chỉ cho trình đọc màn hình), "Ch.N", chip trạng thái (cắt "…"), cụm Chạy (nút model chỉ
+    icon, nhãn nút Chạy cắt "…"; popover rộng theo màn) và ⋯. Menu ⋯ thêm **Xuất** ở đầu (chương xong → chấm nhấn trên ⋯),
+    **Xem gốc** và **Chia đôi gốc / dịch**; menu Xuất rộng theo màn. Chip ngôn ngữ ẩn — đổi ở cụm Chạy › Ngôn ngữ.
+  - Rail thành thanh công cụ đáy: icon + tên ngắn dưới icon (không có tooltip rê chuột), thêm **Hoàn tác / Làm lại**.
+  - Panel (khối, Văn bản, Cắt mép) là **tấm trượt** ngay trên thanh đáy (`ContextPanel sheet`): chiếm hàng lưới nên canvas
+    thấp đi chứ không bị che; cao tối đa 50% (Văn bản 62%) phần màn còn thấy. Thu bằng × hoặc kéo đầu tấm xuống ≥ 72px
+    (hoặc vuốt nhanh, `sheetShouldClose`). Tấm trượt mở thì dải trang ẩn. Ô nhập trong tấm 16px (Safari iOS không tự phóng).
+  - Cột trang thành dải ảnh 40×56 cuộn ngang; nút ⋯ trên trang đang mở vẫn là đường mở menu trang (không cần chuột phải).
+  - Chọn khối bằng chạm mở panel khối sau cửa sổ chạm đúp (`Konva.dblClickWindow`), để chạm đúp sửa chữ trên ảnh không trượt
+    khối khi canvas thấp đi. `chapterStore.followSelection` bật: mỗi lần khung canvas đổi cỡ (tấm trượt, bàn phím) khối đang
+    chọn được cuộn cho lộ ra.
+  - Bàn phím ảo: `visible-viewport.ts` theo `visualViewport` đặt `--cw-vv-top` / `--cw-kb` / `--cw-vh` để màn chương co
+    đúng phần còn thấy; bàn phím mở (`data-kb`) thì ẩn dải trang và thanh đáy. Trang bị phóng cả trang (scale ≠ 1) không tính.
+- **Tablet (768–1199px)**: giữ rail trái và cột trang; **mọi panel nổi đè mép trái canvas** (Văn bản rộng tối đa 480px), canvas
+  giữ bề ngang; `chapterStore.cover` = bề ngang panel đang đè nên khối dưới panel vẫn cuộn lộ ra được, cụm pager căn giữa
+  phần canvas còn lộ (`--cw-cover`). Thanh trên ẩn tên series, chip ngôn ngữ chỉ icon, nút model chỉ icon.
+- **Cảm ứng trên canvas** (`ChapterCanvas.tsx`): 2 ngón = chụm zoom quanh điểm giữa + kéo (đặt cờ đã zoom); 1 ngón ở công cụ
+  Chọn kéo nền hoặc khối không kéo được = kéo canvas, chạm nền không di = bỏ chọn; chạm khối = chọn ngay lúc chạm
+  (`onTouchStart`), kéo = di chuyển, chạm đúp = sửa chữ trên ảnh. Chữ / Quét chữ / Tẩy chữ dùng 1 ngón như chuột; ngón thứ
+  hai đặt xuống bỏ nét / khung đang vẽ dở, dừng kéo khối rồi chuyển sang chụm. Màn cảm ứng / điện thoại: tay nắm
+  Transformer 20px, núm xoay cách khung 32px.
+- E2E: `apps/web/e2e/chapter-editor.mobile.spec.ts` (project `mobile`, chạm / chụm qua CDP `Input.dispatchTouchEvent`);
+  `E2E_SHOTS=<thư mục>` lưu ảnh chụp các bước.
+
 ## Phím tắt
 
 Bảng duy nhất ở `apps/web/src/features/editor/shortcuts.ts` (thuần, có test), 1 listener `use-shortcuts.ts` chỉ gắn

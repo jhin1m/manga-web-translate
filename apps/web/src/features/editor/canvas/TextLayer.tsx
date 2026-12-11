@@ -10,6 +10,7 @@ import { Group, Layer, Transformer } from "react-konva";
 import { moveBox, resizeBox } from "../actions.ts";
 import type { FontKit } from "../fonts.ts";
 import { editorStore, useEditor } from "../store.ts";
+import { COARSE_QUERY, useMedia, usePhone } from "../use-media.ts";
 import { SELECT_STROKE } from "./colors.ts";
 import { TextBoxNode } from "./TextBoxNode.tsx";
 
@@ -39,6 +40,10 @@ export function TextLayer({
   const layerRef = useRef<Konva.Layer>(null);
   const trRef = useRef<Konva.Transformer>(null);
   const editable = tool === "select" && !readOnly;
+  // Ngón tay: tay nắm đổi cỡ / xoay to hơn để chạm trúng.
+  const coarse = useMedia(COARSE_QUERY);
+  const phone = usePhone();
+  const touch = coarse || phone;
 
   const visible = boxes.filter((b) => b.id === selection || boxInView(b, viewport.y, viewport.y + viewport.h));
 
@@ -103,12 +108,12 @@ export function TextLayer({
         ref={trRef}
         rotateEnabled
         // Núm xoay gần khung → thanh thao tác nổi phía trên khối (block-toolbar.tsx) không che núm.
-        rotateAnchorOffset={20}
+        rotateAnchorOffset={touch ? 32 : 20}
         keepRatio={false}
         ignoreStroke
         borderStroke={SELECT_STROKE}
         anchorStroke={SELECT_STROKE}
-        anchorSize={8}
+        anchorSize={touch ? 20 : 8}
         rotationSnaps={[0, 90, 180, 270]}
         boundBoxFunc={(oldBox, newBox) => (newBox.width < 8 || newBox.height < 8 ? oldBox : newBox)}
         onTransformEnd={onTransformEnd}

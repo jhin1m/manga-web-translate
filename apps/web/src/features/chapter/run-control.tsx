@@ -123,7 +123,7 @@ export function RunControl(props: {
         }}
       >
         <PlayIcon size={14} />
-        {plan.label}
+        <span className="cw-run-go-label">{plan.label}</span>
       </button>
       {open && (
         <div
