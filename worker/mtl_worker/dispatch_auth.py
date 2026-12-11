@@ -26,7 +26,8 @@ def verify(body: bytes, signature: str | None, secret: str, now: float | None = 
     """→ dispatch_id khi hợp lệ; ngược lại DrainAuthError (không tiết lộ lý do chi tiết ra ngoài)."""
     if len(secret) < MIN_SECRET_LEN:
         raise DrainAuthError("secret quá ngắn")
-    if not signature or not hmac.compare_digest(sign(body, secret), signature):
+    # So bytes: `compare_digest` trên str ném TypeError khi header có ký tự ngoài ASCII.
+    if not signature or not hmac.compare_digest(sign(body, secret).encode(), signature.encode()):
         raise DrainAuthError("chữ ký sai")
     try:
         data = json.loads(body)
