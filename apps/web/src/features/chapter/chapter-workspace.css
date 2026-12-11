@@ -1599,13 +1599,21 @@ label.cw-field-head {
     width: 44px;
     height: 60px;
   }
+  /* Bám mép trái thumbnail (mục có ⋯ rộng hơn thumbnail nên không canh theo giữa mục được). */
   .cw-thumb-flag {
-    left: calc(50% - 20px);
+    left: 2px;
   }
-  /* Nút thao tác trang: vùng chạm 44px trong suốt, hình 24px vẽ bằng ::before đúng chỗ cũ (góc trên-phải thumbnail). */
+  /* ⋯ của ảnh / trang đang mở nằm cạnh phải thumbnail, không chồng lên: vùng chạm 44px mà đè lên thumbnail 44px thì
+     chạm vào ảnh nhỏ lại trúng nút. Vùng chạm trong suốt, hình 24px vẽ bằng ::before. */
+  .cw-thumb-item:has(> .cw-thumb-act) {
+    flex-direction: row;
+    gap: var(--sp-1);
+  }
   .cw-thumb-act {
-    top: -6px;
-    right: calc(50% - 32px);
+    position: relative;
+    top: auto;
+    right: auto;
+    flex: none;
     width: 44px;
     height: 44px;
     border: 0;
