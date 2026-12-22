@@ -262,8 +262,8 @@ Postgres được ghim major 17; nâng lên major mới (18…) là thủ tục 
 - **Chương đang chờ lượt**: chương chưa có worker nào nhận hiện "Đang chờ lượt" (kèm số chương đang chạy), tự bắt đầu
   khi có worker rảnh, không cần bấm gì. "Đang chờ worker" = không thấy worker nào chạy trong 3 phút gần đây (lần đầu
   worker còn tải model, hoặc worker đã dừng): xem `docker compose logs -f worker`.
-- **Token worker không còn hợp lệ** (bị thu hồi, hoặc file `data/worker/token` hỏng / mất): worker nhận 401 và restart
-  lặp. App tự quản lý token này, trong Cài đặt không có mục nào cho nó. `app` chỉ kiểm tra và sinh token mới lúc khởi
+- **Token worker không còn hợp lệ** (bị thu hồi, hoặc file `data/worker/token` hỏng / mất): worker restart lặp, log báo
+  `401` khi API từ chối token, hoặc báo lỗi đọc file token. App tự quản lý token này, trong Cài đặt không có mục nào cho nó. `app` chỉ kiểm tra và sinh token mới lúc khởi
   động → chạy `docker compose restart app worker`.
 - **Worker chạy ngoài compose**: API chặn Host lạ. Worker chạy thẳng trên máy gọi `http://localhost:8080` thì không
   cần gì thêm; worker trong container khác gọi qua tên host khác (vd `host.docker.internal`) thì thêm tên đó vào

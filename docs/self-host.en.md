@@ -301,8 +301,8 @@ Postgres is pinned to major version 17. Moving to a new major version (18…) is
 - **Queued chapters**: a chapter no worker has picked up yet shows "Queued" (with the number of chapters running) and
   starts by itself when a worker is free. "Waiting for a worker" means no worker has been seen in the last 3 minutes (on
   first start they are still downloading models, or they have stopped): check `docker compose logs -f worker`.
-- **Worker token no longer valid** (revoked, or the file `data/worker/token` is damaged or missing): the workers get 401
-  and keep restarting. The app manages this token itself; there is nothing for it in Settings. `app` only checks it and
+- **Worker token no longer valid** (revoked, or the file `data/worker/token` is damaged or missing): the workers
+  keep restarting, and the log shows `401` when the API rejects the token, or an error reading the token file. The app manages this token itself; there is nothing for it in Settings. `app` only checks it and
   creates a new one when it starts → run `docker compose restart app worker`.
 - **Workers outside compose**: the API rejects unknown Hosts. A worker running directly on the machine that calls
   `http://localhost:8080` needs nothing extra. A worker in another container that uses a different host name (e.g.
