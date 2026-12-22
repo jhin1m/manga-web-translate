@@ -8,8 +8,12 @@ export const PHONE_QUERY = "(max-width: 767px)";
 export const TABLET_QUERY = "(min-width: 768px) and (max-width: 1199px)";
 /** Màn cảm ứng là con trỏ chính (ngón tay): vùng chạm phải to hơn chuột. */
 export const COARSE_QUERY = "(pointer: coarse)";
-/** Điện thoại hoặc máy cảm ứng ở mọi bề ngang (điện thoại lớn xoay ngang, tablet) — trùng quy tắc cảm ứng trong CSS. */
-export const TOUCH_QUERY = `${PHONE_QUERY}, ${COARSE_QUERY}`;
+/**
+ * Điện thoại hoặc máy có màn cảm ứng ở mọi bề ngang: điện thoại lớn xoay ngang, tablet, và laptop màn cảm ứng — con trỏ
+ * chính của nó là chuột nên phải hỏi `any-pointer`. Máy chỉ có chuột không khớp. Trùng quy tắc trong
+ * `chapter-workspace.css`.
+ */
+export const TOUCH_QUERY = `${PHONE_QUERY}, (any-pointer: coarse)`;
 
 /** `matchMedia` không có (môi trường test không DOM) → coi như không khớp. */
 export const matches = (query: string) => typeof matchMedia === "function" && matchMedia(query).matches;
@@ -43,5 +47,5 @@ export function useMedia(query: string): boolean {
 
 /** Màn điện thoại: thanh công cụ ở đáy, panel thành tấm trượt từ dưới lên. */
 export const usePhone = () => useMedia(PHONE_QUERY);
-/** Bấm bằng ngón tay: vùng chạm 44px, menu không che nút mở nó, chặn chạm ma. */
+/** Có thể bấm bằng ngón tay: vùng chạm 44px, menu không che nút mở nó, chặn chạm ma. */
 export const useTouch = () => useMedia(TOUCH_QUERY);

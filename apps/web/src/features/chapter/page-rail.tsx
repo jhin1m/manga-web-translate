@@ -5,9 +5,9 @@
  * page và cuộn canvas tới (bỏ chọn); ⌘-click (macOS) / Ctrl-click / Shift-click = chọn trang để dịch riêng
  * (page-selection.ts), có chọn → thanh "Dịch N trang · Bỏ chọn" ở đầu cột. Thao tác trang là một menu: nút ⋯ luôn hiện
  * trên trang đang mở, chuột phải (Shift+F10 / phím Menu) mở cùng menu — Dịch / Dịch lại trang, Quét lại trang, Bỏ chỉnh sửa tay (khi khác
- * bản AI), Ẩn trang. Máy cảm ứng: ⋯ 44px nằm ngoài thumbnail (điện thoại: cạnh phải; tablet: bên dưới), bỏ qua lần bấm ⋯ ngay
- * sau khi nó hiện / dời chỗ (`tap-guard.ts`), và menu không đè dải trang: điện thoại mở phía trên dải (thiếu chỗ thì menu
- * thấp lại và cuộn bên trong, như dải ảnh gốc), tablet mở bên trái cột. Trang khác chỉ có Ẩn trang; bấm trang ẩn
+ * bản AI), Ẩn trang. Máy có màn cảm ứng: ⋯ 44px nằm ngoài thumbnail (điện thoại: cạnh phải; bố cục tablet và máy tính: bên
+ * dưới), bỏ qua lần bấm ⋯ ngay sau khi nó hiện / dời chỗ (`tap-guard.ts`), và menu không đè dải trang: điện thoại mở phía
+ * trên dải (thiếu chỗ thì menu thấp lại và cuộn bên trong, như dải ảnh gốc), bố cục tablet và máy tính mở bên trái cột. Trang khác chỉ có Ẩn trang; bấm trang ẩn
  * mở menu Khôi phục. Số trang giữ số gốc (ord + 1) — trang ẩn để lại lỗ số, khớp bảng văn bản và Tìm/Thay.
  */
 import { memo, useEffect, useMemo, useRef, useState } from "react";

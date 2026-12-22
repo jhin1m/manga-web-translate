@@ -1395,11 +1395,11 @@ label.cw-field-head {
 }
 
 /*
- * Cảm ứng ở mọi bề ngang (điện thoại, điện thoại lớn xoay ngang, tablet): ⋯ và mục menu ≥ 44px. ⋯ của ảnh / trang đang mở
+ * Có màn cảm ứng, mọi bề ngang (điện thoại, tablet, laptop màn cảm ứng — trùng `TOUCH_QUERY` của use-media.ts): ⋯ và mục menu ≥ 44px. ⋯ của ảnh / trang đang mở
  * nằm ngoài thumbnail (bên dưới trong cột dọc), không chồng lên: vùng chạm 44px mà đè lên thumbnail thì chạm vào ảnh nhỏ
  * lại trúng nút. Vùng chạm trong suốt, hình 24px vẽ bằng ::before.
  */
-@media (max-width: 767px), (pointer: coarse) {
+@media (max-width: 767px), (any-pointer: coarse) {
   .cw-ctx-menu > button {
     min-height: 44px;
   }

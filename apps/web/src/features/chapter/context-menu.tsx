@@ -5,7 +5,8 @@
  * (dải ảnh nhỏ trên máy cảm ứng). Dải là cột dọc (tablet, điện thoại lớn xoay ngang) → menu nằm bên trái cột. Dải nằm
  * ngang (điện thoại) — không đủ chỗ phía dưới thì lật lên ngay trên nó; phía trên cũng thiếu chỗ (điện thoại
  * xoay ngang) thì menu thấp lại trong phần trống phía trên và cuộn bên trong, mục cuối còn thấy bị cắt khoảng một nửa để
- * lộ ra là còn mục bên dưới.
+ * lộ ra là còn mục bên dưới. Không có `keepClear` (dùng chuột, menu thanh trên): hết chỗ phía dưới mà bị kẹp lên đè
+ * `anchor` thì menu dời sang bên trái `anchor` — bấm lại nút luôn là đóng menu, không trúng mục nào.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CheckIcon } from "./tool-icons.tsx";
@@ -84,13 +85,20 @@ export function ContextMenu(props: {
     const width = r.width;
     // Cao đủ mọi mục, kể cả khi lần đo trước đã giới hạn chiều cao (phần bị cuộn khuất = scrollHeight − clientHeight).
     const height = r.height + el.scrollHeight - el.clientHeight;
-    let x = props.alignRight ? props.at.x - width : props.at.x;
+    const inX = (v: number) => Math.max(8, Math.min(v, innerWidth - width - 8));
+    let left = inX(props.alignRight ? props.at.x - width : props.at.x);
     let top = Math.max(8, Math.min(props.at.y, innerHeight - height - 8));
     let maxHeight: number | undefined;
     const keep = props.keepClear?.getBoundingClientRect();
-    if (keep && keep.height > keep.width) {
-      // Cột dọc sát mép phải: đứng hẳn bên trái cột thì kẹp theo chiều dọc bao nhiêu cũng không che nút mở menu.
-      x = keep.left - 4 - width;
+    const a = anchor?.getBoundingClientRect();
+    // Menu thả xuống từ dưới `anchor` mà bị kẹp lên đè chính nó. Chuột phải mở tại con trỏ, ngay trong thumbnail
+    // (`at` nằm trong `anchor`) thì giữ tại chỗ đó.
+    const covers =
+      a && props.at.y >= a.bottom && top < a.bottom && top + height > a.top && left < a.right && left + width > a.left;
+    // Cột dọc sát mép phải, hoặc nút sắp bị đè: đứng hẳn bên trái thì kẹp theo chiều dọc bao nhiêu cũng không che nút.
+    const beside = keep ? keep.height > keep.width && keep : covers && a;
+    if (beside) {
+      left = inX(beside.left - 4 - width);
       if (height > innerHeight - 16) maxHeight = peekHeight(el, innerHeight - 16);
     } else if (keep && top < keep.bottom && top + height > keep.top) {
       // Không đủ chỗ phía dưới (bị kẹp lên) hoặc mở ngay trong vùng cần tránh → lật lên trên vùng đó. Phía trên cũng
@@ -100,8 +108,8 @@ export function ContextMenu(props: {
       if (height > room) maxHeight = peekHeight(el, room);
       top = keep.top - 4 - (maxHeight ?? height);
     }
-    setPos({ left: Math.max(8, Math.min(x, innerWidth - width - 8)), top, maxHeight });
-  }, [props.at, props.alignRight, props.keepClear]);
+    setPos({ left, top, maxHeight });
+  }, [props.at, props.alignRight, props.keepClear, anchor]);
 
   // Focus mục đầu sau khi menu đã đặt chỗ (lúc đo còn `visibility: hidden` → chưa focus được).
   const placed = pos !== null;

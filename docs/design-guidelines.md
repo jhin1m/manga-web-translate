@@ -94,7 +94,7 @@ Khung 1280×800, không chọn gì: canvas rộng 1160px (1280 − rail 48 − c
   "Dịch chương" / "Chỉ xoá chữ + OCR" thành công không báo thêm (chip đã đổi); có ảnh bị loại → giữ thông báo tới khi
   chương xử lý xong.
 - **Menu nổi** (`context-menu.tsx`, dùng chung cho chuột phải thumbnail, nút ⋯ của trang, "⋯" và "Gốc ▾" thanh trên): `role="menu"`,
-  ↑/↓, Esc trả focus về nút mở; mục bật/tắt là `menuitemcheckbox`.
+  không bao giờ che nút đã mở nó, ↑/↓, Esc trả focus về nút mở; mục bật/tắt là `menuitemcheckbox`.
 - **Menu Xuất** (`export-menu.tsx` + `export-panel.tsx`): popover `role="dialog"` ngay dưới nút Xuất (căn mép phải theo
   nút), không có lớp phủ — editor phía sau vẫn thấy. Đóng bằng Esc / bấm ra
   ngoài / bấm lại nút, trả focus về nút. Cao tối đa tới đáy cửa sổ, nội dung dài cuộn trong menu. Từ trên xuống: 1 dòng
@@ -152,7 +152,8 @@ Khung 1280×800, không chọn gì: canvas rộng 1160px (1280 − rail 48 − c
 ## Responsive
 
 - **Breakpoint**: điện thoại `max-width: 767px`, tablet `768px–1199px`, desktop ≥ 1200px giữ nguyên bố cục gốc. Quy tắc
-  cảm ứng dùng `@media (max-width: 767px), (pointer: coarse)` (điện thoại + tablet cảm ứng); quy tắc bố cục chỉ dùng
+  cảm ứng dùng `@media (max-width: 767px), (pointer: coarse)` (điện thoại + tablet cảm ứng); ⋯ và menu
+  của màn chương dùng `any-pointer: coarse` để gồm cả laptop màn cảm ứng; quy tắc bố cục chỉ dùng
   `max-width: 767px`. Màn hẹp hơn đã có sẵn (900 / 720 / 640 / 480px) vẫn giữ.
 - **Không cuộn ngang**: `document.documentElement.scrollWidth <= window.innerWidth` ở mọi màn. Bảng nhiều cột thành
   danh sách thẻ bằng `table.data.table-stack` (tokens.css): ô có `data-label` hiện nhãn cột bên trái, ô đầu không nhãn

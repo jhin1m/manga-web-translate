@@ -21,7 +21,7 @@ const layoutAt = (el: HTMLElement) => {
 };
 
 /**
- * Một nút được canh tại một thời điểm (gắn `ref` vào nút ⋯ đang hiện). `enabled` = false (màn dùng chuột) thì không
+ * Một nút được canh tại một thời điểm (gắn `ref` vào nút ⋯ đang hiện). `enabled` = false (máy chỉ có chuột) thì không
  * chặn gì và không đo.
  */
 export function useTapGuard(enabled: boolean) {

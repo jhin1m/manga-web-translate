@@ -366,7 +366,7 @@ Desktop (≥ 1200px) giữ bố cục trên. Breakpoint trùng CSS (`chapter-wor
     (hoặc vuốt nhanh, `sheetShouldClose`). Tấm trượt mở thì dải trang ẩn. Ô nhập trong tấm 16px (Safari iOS không tự phóng).
   - Cột trang / cột ảnh gốc thành dải ảnh 44×60 cuộn ngang. Nút ⋯ (vùng chạm 44px) nằm cạnh phải ảnh đang mở, không đè lên
     ảnh nhỏ nào, nên chạm một lần vào ảnh nhỏ luôn mở ảnh đó. ⋯ mở menu trang, hoặc menu ảnh gốc (Xoá / Khôi phục ảnh, đổi
-    thứ tự) khi chương còn nháp; không cần chuột phải. Dải ảnh gốc không có nút xoá ở góc từng ảnh như màn dùng chuột.
+    thứ tự) khi chương còn nháp; không cần chuột phải. Dải ảnh gốc không có nút xoá ở góc từng ảnh như máy chỉ có chuột.
   - Chạm liên tiếp vào ảnh nhỏ: đổi ảnh đang mở thì các ảnh nhỏ nằm giữa ảnh cũ và ảnh mới dời 48px, nên khi chạm ảnh nhỏ
     bên phải ảnh đang mở, ⋯ hiện đúng chỗ ngón tay vừa chạm. Hai chốt chặn để chạm đúp / chạm ba không thành lệnh của menu:
     lần bấm ⋯ bằng ngón hoặc chuột trong 400ms sau khi nút vừa hiện hay dời chỗ bị bỏ qua (`tap-guard.ts`; bàn phím không
@@ -385,13 +385,17 @@ Desktop (≥ 1200px) giữ bố cục trên. Breakpoint trùng CSS (`chapter-wor
   giữ bề ngang; `chapterStore.cover` = bề ngang panel đang đè nên khối dưới panel vẫn cuộn lộ ra được, cụm pager căn giữa
   phần canvas còn lộ (`--cw-cover`). Thanh trên ẩn tên series, chip ngôn ngữ chỉ icon, nút model chỉ icon. Điện thoại lớn
   xoay ngang (932×430, 844×390) rộng ≥ 768px nên cũng dùng bố cục này.
-- **Menu và nút ⋯ trên máy cảm ứng ở bố cục tablet / desktop** (`pointer: coarse`, `useTouch`): mục menu, ⋯ của trang đang
+- **Menu và nút ⋯ trên máy có màn cảm ứng ở bố cục tablet / desktop** (`any-pointer: coarse`, `useTouch`; gồm cả laptop màn
+  cảm ứng, kể cả lúc đang dùng chuột): mục menu, ⋯ của trang đang
   mở và ⋯ thanh trên có vùng chạm 44px. ⋯ của trang nằm dưới thumbnail chứ không đè lên nó, và bỏ qua lần bấm trong 400ms
   sau khi vừa hiện / dời chỗ như điện thoại. Menu của cột trang / cột ảnh gốc (⋯, nhấn giữ) mở bên trái cột
   (`ContextMenu keepClear`: dải dọc → đứng bên trái, dải ngang → lật lên trên), nên chạm ⋯ lần nữa luôn đóng menu chứ không
   trúng "Dịch lại trang" / "Quét lại trang". Cột ảnh gốc của chương nháp cũng như điện thoại: không có nút xoá ở góc, chạm
-  bất kỳ chỗ nào trên thumbnail đều mở ảnh đó, xoá / khôi phục / đổi thứ tự nằm trong ⋯ của ảnh đang mở. Màn dùng chuột
-  (`pointer: fine`) giữ ⋯ và nút xoá 24px ở góc thumbnail, mục menu 32px và menu mở ngay dưới ⋯.
+  bất kỳ chỗ nào trên thumbnail đều mở ảnh đó, xoá / khôi phục / đổi thứ tự nằm trong ⋯ của ảnh đang mở. Máy chỉ có
+  chuột giữ ⋯ và nút xoá 24px ở góc thumbnail, mục menu 32px.
+- **Menu không bao giờ che nút đã mở nó**, với mọi loại con trỏ (`ContextMenu`): dùng chuột thì menu mở ngay dưới ⋯; hết chỗ
+  phía dưới (trang cuối cột, cửa sổ thấp) thì dời sang bên trái ⋯ thay vì bị kẹp lên đè nó, nên bấm ⋯ lần nữa luôn là đóng
+  menu. Menu chuột phải vẫn mở tại con trỏ.
 - **Cảm ứng trên canvas** (`ChapterCanvas.tsx`): 2 ngón = chụm zoom quanh điểm giữa + kéo (đặt cờ đã zoom); 1 ngón ở công cụ
   Chọn kéo nền hoặc khối không kéo được = kéo canvas, chạm nền không di = bỏ chọn; chạm khối = chọn ngay lúc chạm
   (`onTouchStart`), kéo = di chuyển, chạm đúp = sửa chữ trên ảnh. Chữ / Quét chữ / Tẩy chữ dùng 1 ngón như chuột. Ngón thứ
@@ -400,7 +404,8 @@ Desktop (≥ 1200px) giữ bố cục trên. Breakpoint trùng CSS (`chapter-wor
   khối đang chọn trước lúc chạm và không mở tấm trượt theo cử chỉ đó. Ngón chạm khối giữa lúc chụm không chọn / kéo khối.
   Ngón thứ ba bị bỏ qua; nhấc một ngón mà còn ≥ 2 ngón thì chụm tiếp theo cặp mới, không nhảy khung nhìn. Màn cảm ứng /
   điện thoại: tay nắm Transformer 20px, núm xoay cách khung 32px.
-- E2E: `apps/web/e2e/chapter-editor.mobile.spec.ts` (project `mobile`, chạm / chụm qua CDP `Input.dispatchTouchEvent`);
+- E2E: `apps/web/e2e/chapter-editor.mobile.spec.ts` (project `mobile`, chạm / chụm qua CDP `Input.dispatchTouchEvent`),
+  `touch-laptop.spec.ts` (con trỏ chính là chuột + có màn cảm ứng, giả lập bằng cờ khởi động Chromium);
   `E2E_SHOTS=<thư mục>` lưu ảnh chụp các bước.
 
 ## Phím tắt
