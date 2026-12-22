@@ -1,5 +1,5 @@
 /**
- * Luồng chính: thả ZIP 10 trang ở home → mở thẳng màn chương (series duy nhất, số chương từ tên ZIP) trong khi ảnh
+ * Luồng chính: thả ZIP 10 trang ở home → mở thẳng màn chương (series + số chương từ tên ZIP) trong khi ảnh
  * còn đang upload; cột thumbnail hiện 10 ảnh gốc ngay, bấm ảnh → xem lớn → upload xong xoá 1 ảnh qua menu chuột phải
  * (hoàn tác được), xoá lại bằng nút góc thumbnail → cụm Chạy, Bước bỏ tick Dịch = "Chỉ xoá chữ + OCR" → worker giả → dừng ở
  * "Chờ dịch" → Ctrl/Shift-click chọn 3 trang → "Dịch 3 trang" chỉ dịch 3 trang đó → "Dịch 6 trang" dịch nốt → 9 trang "Xong".
@@ -15,7 +15,7 @@ import { zipSync } from "fflate";
 import { WEB_URL } from "./env.ts";
 import { PNG_1PX, runFakeWorker } from "./fake-worker.ts";
 import { grayPng } from "./gray-png.ts";
-import { login, loginWithForm, pageThumbs, state } from "./helpers.ts";
+import { apiCreateSeries, login, loginWithForm, pageThumbs, state } from "./helpers.ts";
 
 const s = state.seriesId;
 
@@ -42,13 +42,22 @@ test("drop a 10-page ZIP on home, open the chapter while uploading, prepare it, 
   );
 
   await loginWithForm(page);
+  // Series riêng, tên nằm trong tên ZIP: tên ZIP không khớp series nào thì home chọn series của chương mới nhất, tức là
+  // tuỳ spec nào vừa chạy trước.
+  const title = "Series thả ZIP e2e";
+  const seriesId = await apiCreateSeries(page, title);
+  await login(page);
   await page
     .getByRole("region", { name: "Tạo chương mới" })
     .locator('input[type="file"]:not([webkitdirectory])')
-    .setInputFiles({ name: "chuong-501.zip", mimeType: "application/zip", buffer: Buffer.from(zip) });
+    .setInputFiles({
+      name: "series-tha-zip-e2e_chuong-501.zip",
+      mimeType: "application/zip",
+      buffer: Buffer.from(zip),
+    });
 
-  // Không có dòng xác nhận: tài khoản chỉ có 1 series, số chương lấy từ tên ZIP.
-  await expect(page).toHaveURL(/\/s\/.+\/c\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+  // Không có dòng xác nhận: series và số chương lấy từ tên ZIP.
+  await expect(page).toHaveURL(new RegExp(`/s/${seriesId}/c/[0-9a-f-]{36}$`), { timeout: 30_000 });
   await expect(page.getByRole("heading", { name: /^Chương 501/ })).toBeVisible();
   await expect(page.getByRole("status", { name: "Tiến độ tải ảnh" })).toContainText("Đang tải ảnh");
   await expect(page.getByRole("button", { name: "Dịch chương", exact: true })).toBeDisabled();
@@ -69,7 +78,7 @@ test("drop a 10-page ZIP on home, open the chapter while uploading, prepare it, 
   await expect(page.getByRole("img", { name: "Ảnh gốc 2" })).toBeVisible();
 
   // Rời về home khi còn đang tải: drawer Hoạt động liệt kê chương đang upload kèm tiến độ → quay lại chương.
-  await page.getByRole("link", { name: "Series e2e" }).click();
+  await page.getByRole("link", { name: title }).click();
   await page.getByRole("link", { name: "MTL" }).click();
   await page.getByRole("button", { name: /^Hoạt động/ }).click();
   const activity = page.getByRole("dialog", { name: "Hoạt động" });
@@ -164,7 +173,7 @@ test("drop a 10-page ZIP on home, open the chapter while uploading, prepare it, 
   await expect(rail.locator("img").first()).toHaveAttribute("src", /^\/files\/.*\/clean\//);
 
   // Màn series: hàng chương vừa dịch báo "Chờ sửa"; bấm hàng mở lại màn chương (không còn icon Sửa riêng).
-  await page.getByRole("link", { name: "Series e2e" }).click();
+  await page.getByRole("link", { name: title }).click();
   await expect(page.getByRole("link", { name: "Mở chương 501", exact: true })).toContainText("Chờ sửa");
   await expect(page.getByRole("link", { name: "Sửa chương 501" })).toHaveCount(0);
   await page.getByRole("link", { name: "Mở chương 501", exact: true }).click();
@@ -175,15 +184,20 @@ test("series page: 3 loose images = 1 draft chapter waiting for Dịch chương;
   page,
 }) => {
   await login(page);
-  // Series thứ 2 để chuyển chương sang (series đích phải của cùng người dùng).
-  const other = await page.request.post(`/api/series`, {
+  // Series riêng đã có chương 501 (để thử số trùng); series thứ 2 để chuyển chương sang (phải của cùng người dùng).
+  const sid = await apiCreateSeries(page, "Series ảnh lẻ e2e");
+  const taken = await page.request.post(`/api/chapters`, {
     headers: { origin: WEB_URL },
-    data: { title: "Series phụ e2e" },
+    data: {
+      series_id: sid,
+      number: "501",
+      files: [{ name: "1.png", content_type: "image/png", bytes: PNG_1PX.length }],
+    },
   });
-  expect(other.status()).toBe(201);
-  const otherId = ((await other.json()) as { id: string }).id;
+  expect(taken.status()).toBe(201);
+  const otherId = await apiCreateSeries(page, "Series phụ e2e");
 
-  await page.goto(`/s/${s}`);
+  await page.goto(`/s/${sid}`);
   const zone = page.getByRole("region", { name: "Thêm chương tiếp theo" });
   const next = Number((await zone.getByText(/^Thả Ch\.\d+/).textContent())?.match(/\d+/)?.[0]);
   expect(next).toBeGreaterThan(0);
@@ -191,7 +205,7 @@ test("series page: 3 loose images = 1 draft chapter waiting for Dịch chương;
     .locator('input[type="file"]:not([webkitdirectory])')
     .setInputFiles(["p1.png", "p2.png", "p3.png"].map((name) => ({ name, mimeType: "image/png", buffer: PNG_1PX })));
   // Ảnh lẻ 1 chương, số kế tiếp (tên ảnh là số trang) → mở thẳng màn chương; tải xong vẫn nháp, chờ "Dịch chương".
-  await expect(page).toHaveURL(new RegExp(`/s/${s}/c/[0-9a-f-]{36}$`), { timeout: 30_000 });
+  await expect(page).toHaveURL(new RegExp(`/s/${sid}/c/[0-9a-f-]{36}$`), { timeout: 30_000 });
   await expect(page.getByRole("heading", { name: new RegExp(`^Chương ${next}$`) })).toBeVisible();
   await expect(page.getByRole("button", { name: "Dịch chương", exact: true })).toBeEnabled({ timeout: 30_000 });
   await expect(page.getByRole("status", { name: "Trạng thái chương" })).toHaveText("Nháp");
@@ -211,7 +225,7 @@ test("series page: 3 loose images = 1 draft chapter waiting for Dịch chương;
   await expect(page.getByRole("heading", { name: new RegExp(`^Chương ${next + 1000}$`) })).toBeVisible();
   await expect(page.locator(".cw-back")).toHaveText("Series phụ e2e");
 
-  await page.goto(`/s/${s}`);
+  await page.goto(`/s/${sid}`);
   await page.getByRole("link", { name: /^Glossary/ }).click();
   const glossary = page.getByRole("dialog", { name: "Glossary của series" });
   await glossary.getByLabel("Từ gốc mới").fill("김준");
@@ -224,12 +238,7 @@ test("a credit deleted with “Luôn bỏ ở series này” is skipped in the n
   page,
 }) => {
   await login(page);
-  const created = await page.request.post(`/api/series`, {
-    headers: { origin: WEB_URL },
-    data: { title: "Series credit e2e" },
-  });
-  expect(created.status()).toBe(201);
-  const sid = ((await created.json()) as { id: string }).id;
+  const sid = await apiCreateSeries(page, "Series credit e2e");
   // 2 trang truyện sáng dần sang phải (khổ 80×120) + credit ô bàn cờ, khổ rộng hơn (100×120).
   const files = [
     { name: "p1.png", mimeType: "image/png", buffer: grayPng(80, 120, (x) => x * 3) },

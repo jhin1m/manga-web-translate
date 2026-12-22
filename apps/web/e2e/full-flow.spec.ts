@@ -6,9 +6,8 @@
  * JS nào trong cả luồng.
  */
 import { expect, type Route, test } from "@playwright/test";
-import { WEB_URL } from "./env.ts";
 import { PNG_1PX, runFakeWorker } from "./fake-worker.ts";
-import { login, openPanel, pageThumbs, state } from "./helpers.ts";
+import { expectIngesting, login, openPanel, pageThumbs, state } from "./helpers.ts";
 
 type ProgressBody = { pages: { id: string; ord: number; status: string }[] };
 type ExportsBody = { exports: { status: string; download_url: string | null }[] };
@@ -18,11 +17,11 @@ test("drop a strip on home → translate → edit → export", async ({ page }) 
   const pageErrors: string[] = [];
   page.on("pageerror", (e) => pageErrors.push(e.message));
 
-  // Giữ POST lên storage tới khi đã ở màn chương → URL màn chương có trước khi upload xong.
+  // Giữ POST lên storage (link `/files/…` ký, cùng origin với web) tới khi đã ở màn chương → URL màn chương có trước khi upload xong.
   const held: Route[] = [];
   let hold = true;
   await page.route(
-    (url) => !url.href.startsWith(WEB_URL),
+    (url) => url.pathname.startsWith("/files/"),
     (route) => {
       if (hold && route.request().method() === "POST") held.push(route);
       else void route.continue();
@@ -52,7 +51,9 @@ test("drop a strip on home → translate → edit → export", async ({ page }) 
   await expect(translate).toBeEnabled({ timeout: 30_000 });
   await expect(chip).toHaveText("Nháp");
   await translate.click();
-  await expect(chip).toHaveText("Đang cắt trang", { timeout: 30_000 });
+  // Chưa có worker nào chạy: chương đã vào hàng, chip nói đang chờ chứ không nói đang cắt trang.
+  await expect(chip).toHaveText("Đang chờ lượt", { timeout: 30_000 });
+  await expectIngesting(page, chapterId);
   // Đang chạy: nút chính là Huỷ, chưa có gì để xuất.
   await expect(page.getByRole("button", { name: "Huỷ", exact: true })).toBeEnabled();
   await expect(page.getByRole("button", { name: "Xuất", exact: true })).toHaveCount(0);

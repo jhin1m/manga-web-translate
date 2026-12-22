@@ -68,7 +68,9 @@ export function TextLayer({
   const onEdit = useCallback((id: string) => {
     const s = editorStore.getState();
     if (s.readOnly) return;
-    s.select(id);
+    // Lần bấm đầu của nhấp đúp đã chọn khối: chọn lại lần nữa bị tính là "bấm lại khối đang chọn" và mở panel khối đè
+    // lên ô sửa chữ.
+    if (s.selection !== id) s.select(id);
     s.setEditing(id);
   }, []);
 
