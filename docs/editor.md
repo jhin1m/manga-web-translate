@@ -354,7 +354,7 @@ cuộn ngang, đang sửa chữ, đang giữ nút chuột (kéo box/canvas), tra
 ## Điện thoại và tablet (cảm ứng)
 
 Desktop (≥ 1200px) giữ bố cục trên. Breakpoint trùng CSS (`chapter-workspace.css`, cuối file) và `features/editor/use-media.ts`
-(`usePhone`, `TABLET_QUERY`, `COARSE_QUERY`).
+(`usePhone`, `useTouch`, `TABLET_QUERY`, `COARSE_QUERY`).
 
 - **Điện thoại (≤ 767px)** — lưới một cột: thanh trên · băng cảnh báo · canvas · tấm trượt · dải trang · thanh công cụ đáy.
   - Thanh trên chỉ còn ‹ (tên series chỉ cho trình đọc màn hình), "Ch.N", chip trạng thái (cắt "…"), cụm Chạy (nút model chỉ
@@ -383,7 +383,14 @@ Desktop (≥ 1200px) giữ bố cục trên. Breakpoint trùng CSS (`chapter-wor
     đúng phần còn thấy; bàn phím mở (`data-kb`) thì ẩn dải trang và thanh đáy. Trang bị phóng cả trang (scale ≠ 1) không tính.
 - **Tablet (768–1199px)**: giữ rail trái và cột trang; **mọi panel nổi đè mép trái canvas** (Văn bản rộng tối đa 480px), canvas
   giữ bề ngang; `chapterStore.cover` = bề ngang panel đang đè nên khối dưới panel vẫn cuộn lộ ra được, cụm pager căn giữa
-  phần canvas còn lộ (`--cw-cover`). Thanh trên ẩn tên series, chip ngôn ngữ chỉ icon, nút model chỉ icon.
+  phần canvas còn lộ (`--cw-cover`). Thanh trên ẩn tên series, chip ngôn ngữ chỉ icon, nút model chỉ icon. Điện thoại lớn
+  xoay ngang (932×430, 844×390) rộng ≥ 768px nên cũng dùng bố cục này.
+- **Menu và nút ⋯ trên máy cảm ứng ở bố cục tablet / desktop** (`pointer: coarse`, `useTouch`): mục menu, ⋯ của trang đang
+  mở và ⋯ thanh trên có vùng chạm 44px. ⋯ của trang nằm dưới thumbnail chứ không đè lên nó, và bỏ qua lần bấm trong 400ms
+  sau khi vừa hiện / dời chỗ như điện thoại. Menu của cột trang / cột ảnh gốc (⋯, nhấn giữ) mở bên trái cột
+  (`ContextMenu keepClear`: dải dọc → đứng bên trái, dải ngang → lật lên trên), nên chạm ⋯ lần nữa luôn đóng menu chứ không
+  trúng "Dịch lại trang" / "Quét lại trang". Màn dùng chuột (`pointer: fine`) giữ ⋯ 24px ở góc thumbnail, mục menu 32px và
+  menu mở ngay dưới ⋯.
 - **Cảm ứng trên canvas** (`ChapterCanvas.tsx`): 2 ngón = chụm zoom quanh điểm giữa + kéo (đặt cờ đã zoom); 1 ngón ở công cụ
   Chọn kéo nền hoặc khối không kéo được = kéo canvas, chạm nền không di = bỏ chọn; chạm khối = chọn ngay lúc chạm
   (`onTouchStart`), kéo = di chuyển, chạm đúp = sửa chữ trên ảnh. Chữ / Quét chữ / Tẩy chữ dùng 1 ngón như chuột. Ngón thứ

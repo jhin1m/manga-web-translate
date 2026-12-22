@@ -1,5 +1,5 @@
 /**
- * Chặn chạm ma trên nút ⋯ của dải ảnh nhỏ (điện thoại). Nút hiện cạnh ảnh vừa mở và đẩy các ảnh nhỏ bên phải dời đi,
+ * Chặn chạm ma trên nút ⋯ của dải ảnh nhỏ (máy cảm ứng). Nút hiện cạnh ảnh vừa mở và đẩy các ảnh nhỏ phía sau dời đi,
  * nên nó có thể nằm đúng chỗ ngón tay vừa chạm: lần chạm kế tiếp (chạm đúp, chạm ba) nhắm vào ảnh nhỏ cũ chứ không phải
  * nút. Bấm bằng ngón / chuột trong `TAP_SETTLE_MS` sau khi nút vừa hiện hoặc vừa dời chỗ thì bỏ qua; bấm bằng bàn phím
  * (Enter / Space, `detail === 0`) không bị chặn.
@@ -21,7 +21,7 @@ const layoutAt = (el: HTMLElement) => {
 };
 
 /**
- * Một nút được canh tại một thời điểm (gắn `ref` vào nút ⋯ đang hiện). `enabled` = false (desktop, tablet) thì không
+ * Một nút được canh tại một thời điểm (gắn `ref` vào nút ⋯ đang hiện). `enabled` = false (màn dùng chuột) thì không
  * chặn gì và không đo.
  */
 export function useTapGuard(enabled: boolean) {

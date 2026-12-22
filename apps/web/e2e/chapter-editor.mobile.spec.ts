@@ -10,7 +10,8 @@
  * bên phải ảnh đang mở (⋯ vừa hiện đúng chỗ đó): lần bấm ⋯ quá sớm bị bỏ qua, menu ⋯ mở phía trên dải nên không che ⋯
  * hay ảnh nhỏ nào — không đổi thứ tự, không xoá / ẩn gì. Điện thoại xoay ngang thấp (667×320, 640×300): phía trên dải
  * không đủ chỗ cho cả menu ⋯ nên menu thấp lại và cuộn bên trong, vẫn không đè dải; chạm ⋯ lần nữa chỉ đóng menu. Quét
- * chiều cao 270–392 ở bề ngang 667: menu cuộn được thì mục cuối còn thấy luôn bị cắt khoảng một nửa.
+ * chiều cao 270–392 ở bề ngang 667: menu cuộn được thì mục cuối còn thấy luôn bị cắt khoảng một nửa. Điện thoại lớn xoay
+ * ngang dùng bố cục tablet (932×430, 844×390): menu nằm bên trái cột trang, ⋯ và mục menu ≥ 44px; dùng chuột giữ cỡ cũ.
  * Đặt `E2E_SHOTS=<thư mục>` để lưu ảnh chụp màn hình các bước chính.
  */
 import { join } from "node:path";
@@ -1344,3 +1345,129 @@ for (const vp of [
     });
   });
 }
+
+/** Hộp menu đang mở so với nút mở nó và cột trang (tablet): chỗ sai, rỗng = đạt. */
+const columnMenuClear = (page: Page) =>
+  page.evaluate(() => {
+    const menu = document.querySelector(".cw-ctx-menu")?.getBoundingClientRect();
+    const column = document.querySelector(".cw-thumbs")?.getBoundingClientRect();
+    if (!menu || !column) return [`menu: ${!!menu}, cột trang: ${!!column}`];
+    const bad: string[] = [];
+    const hits = (r: DOMRect) =>
+      r.left < menu.right && menu.left < r.right && r.top < menu.bottom && menu.top < r.bottom;
+    for (const act of document.querySelectorAll(".cw-thumb-act"))
+      if (hits(act.getBoundingClientRect())) bad.push(`menu che ${act.getAttribute("aria-label")}`);
+    if (hits(column)) bad.push("menu che cột trang");
+    if (menu.top < 0 || menu.left < 0 || menu.bottom > innerHeight || menu.right > innerWidth)
+      bad.push("menu lọt ra ngoài màn");
+    return bad;
+  });
+
+/** Bề ngang × cao của mọi phần tử khớp `sel`. */
+const sizes = (page: Page, sel: string) =>
+  page
+    .locator(sel)
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ w: r.width, h: r.height })));
+
+// Điện thoại lớn xoay ngang rộng ≥ 768px dùng bố cục tablet (cột trang dọc bên phải) nhưng vẫn bấm bằng ngón tay.
+for (const [i, vp] of [
+  { width: 932, height: 430 },
+  { width: 844, height: 390 },
+].entries()) {
+  const size = `${vp.width}×${vp.height}`;
+
+  test(`touch tablet layout ${size}: the last page's ⋯ menu never covers ⋯; tapping ⋯ again only closes it and never writes`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await page.setViewportSize(vp);
+    await login(page);
+    const chapterId = await apiReadyChapter(page, `825${i + 1}`, { pagesPerSource: 5 });
+    await page.goto(`/s/${state.seriesId}/c/${chapterId}`);
+    await expect(page.locator(".ed-canvas canvas").first()).toBeVisible();
+    const strip = pageThumbs(page);
+    const thumbs = strip.locator(".cw-thumb");
+    const menu = page.getByRole("menu");
+    await expect(thumbs).toHaveCount(5);
+    await thumbs.nth(4).tap();
+    await expect(thumbs.nth(4)).toHaveAttribute("aria-current", "page");
+    const more = strip.getByRole("button", { name: "Thao tác trang 5", exact: true });
+    await more.scrollIntoViewIfNeeded();
+    await settle(page);
+    const writes = trackWrites(page);
+    const at = await centerOf(more);
+
+    await page.touchscreen.tap(at.x, at.y);
+    await expect(page.getByRole("menu", { name: "Trang 5" })).toHaveCount(1);
+    await shot(page, `touch-tablet-${vp.width}x${vp.height}-page-menu`);
+    expect.soft(await columnMenuClear(page)).toEqual([]);
+    expect.soft(await hitAt(page, at)).toBe("Thao tác trang 5");
+    for (const s of await sizes(page, ".cw-ctx-menu > button")) expect.soft(s.h).toBeGreaterThanOrEqual(44);
+    for (const s of await sizes(page, ".cw-thumb-act, .cw-more")) {
+      expect.soft(s.h).toBeGreaterThanOrEqual(44);
+      expect.soft(s.w).toBeGreaterThanOrEqual(44);
+    }
+    await page.touchscreen.tap(at.x, at.y);
+    await expect.soft(menu).toHaveCount(0);
+    await page.waitForTimeout(300);
+    expect(writes).toEqual([]);
+
+    // ⋯ to 44px không phủ ảnh nhỏ nào, thanh trên không tràn.
+    expect(await thumbHits(page)).toEqual({ bad: [], thumbs: 5, acts: ["Thao tác trang 5"] });
+    await expectFits(page);
+
+    // Chạm nhanh nhiều lần vào một ảnh nhỏ phía trên / phía dưới trang đang mở: ⋯ vừa hiện dưới ngón tay không mở menu.
+    for (const [from, n] of [
+      [5, 4],
+      [1, 2],
+    ] as const) {
+      await thumbs.nth(from - 1).tap();
+      await expect(thumbs.nth(from - 1)).toHaveAttribute("aria-current", "page");
+      await thumbs.nth(n - 1).scrollIntoViewIfNeeded();
+      const spot = await centerOf(thumbs.nth(n - 1));
+      for (let k = 0; k < 3; k++) {
+        await page.touchscreen.tap(spot.x, spot.y);
+        await page.waitForTimeout(80);
+      }
+      await expect(menu, `chạm nhanh trang ${n}`).toHaveCount(0);
+    }
+    // Nhấn giữ ảnh nhỏ cuối cột (menu ngữ cảnh tại chỗ ngón tay): menu cũng nằm ngoài cột.
+    await thumbs.nth(4).evaluate((el) => {
+      el.scrollIntoView({ block: "nearest" });
+      const r = el.getBoundingClientRect();
+      const p = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+      el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, ...p }));
+    });
+    await expect(page.getByRole("menu", { name: "Trang 5" })).toHaveCount(1);
+    expect(await columnMenuClear(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    // Bề ngang hẹp nhất của bố cục tablet: thanh trên có ⋯ 44px vẫn đủ chỗ.
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await expectFits(page);
+    expect(writes).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+}
+
+test.describe("mouse at the tablet width", () => {
+  test.use({ viewport: { width: 932, height: 430 }, isMobile: false, hasTouch: false });
+  test("mouse at 932×430: the page ⋯ and its menu keep their compact size and open right below ⋯", async ({ page }) => {
+    await login(page);
+    const chapterId = await apiReadyChapter(page, "8253", { pagesPerSource: 5 });
+    await page.goto(`/s/${state.seriesId}/c/${chapterId}`);
+    await expect(page.locator(".ed-canvas canvas").first()).toBeVisible();
+    const more = pageThumbs(page).getByRole("button", { name: "Thao tác trang 1", exact: true });
+    await more.click();
+    await expect(page.getByRole("menu", { name: "Trang 1" })).toHaveCount(1);
+    expect(await sizes(page, ".cw-thumb-act")).toEqual([{ w: 24, h: 24 }]);
+    for (const s of await sizes(page, ".cw-ctx-menu > button")) expect(s.h).toBe(32);
+    const btn = await more.boundingBox();
+    const box = await page.getByRole("menu").boundingBox();
+    if (!btn || !box) throw new Error("no box");
+    expect(box.y).toBeCloseTo(btn.y + btn.height + 4, 0);
+    expect(box.x + box.width).toBeCloseTo(932 - 8, 0);
+  });
+});

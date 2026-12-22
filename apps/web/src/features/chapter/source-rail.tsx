@@ -13,7 +13,7 @@
  */
 import { memo, useEffect, useRef, useState } from "react";
 import { useT } from "../../i18n/t.ts";
-import { usePhone } from "../editor/use-media.ts";
+import { usePhone, useTouch } from "../editor/use-media.ts";
 import { ContextMenu, isMenuKey, type MenuAt, type MenuItem, menuAtElement } from "./context-menu.tsx";
 import {
   type IngestView,
@@ -50,7 +50,8 @@ export const SourceRail = memo(function SourceRail(props: {
 }) {
   const { t, tp } = useT();
   const phone = usePhone();
-  const guard = useTapGuard(phone);
+  const touch = useTouch();
+  const guard = useTapGuard(touch);
   const { total, skipped } = sourceCounts(props.items);
   const ingest = props.ingest;
   // Vị trí trong các ảnh không bỏ qua = thứ tự worker tải khi cắt trang.
@@ -253,7 +254,7 @@ export const SourceRail = memo(function SourceRail(props: {
         <ContextMenu
           at={menu.at}
           anchor={menu.anchor}
-          keepClear={phone ? menu.anchor.closest<HTMLElement>(".cw-thumbs") : null}
+          keepClear={touch ? menu.anchor.closest<HTMLElement>(".cw-thumbs") : null}
           label={t("chapter.sourceRail.image", { n: menu.item.n })}
           items={[
             ...moveItems(menu.item.id),

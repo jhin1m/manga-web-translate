@@ -2,7 +2,8 @@
  * Menu nổi dùng chung (chuột phải thumbnail trang / ảnh gốc, menu "⋯" thanh trên): `div role="menu"` vị trí fixed tại
  * `at` (kẹp trong viewport), focus mục đầu bật được, ↑/↓/Home/End di chuyển, Esc / Tab / bấm ngoài / cuộn / đổi cỡ cửa
  * sổ → đóng. Esc và chọn mục trả focus về `anchor` (phần tử mở menu). `keepClear`: menu không bao giờ đè lên phần tử đó
- * (dải ảnh nhỏ trên điện thoại) — không đủ chỗ phía dưới thì lật lên ngay trên nó; phía trên cũng thiếu chỗ (điện thoại
+ * (dải ảnh nhỏ trên máy cảm ứng). Dải là cột dọc (tablet, điện thoại lớn xoay ngang) → menu nằm bên trái cột. Dải nằm
+ * ngang (điện thoại) — không đủ chỗ phía dưới thì lật lên ngay trên nó; phía trên cũng thiếu chỗ (điện thoại
  * xoay ngang) thì menu thấp lại trong phần trống phía trên và cuộn bên trong, mục cuối còn thấy bị cắt khoảng một nửa để
  * lộ ra là còn mục bên dưới.
  */
@@ -61,7 +62,7 @@ export function ContextMenu(props: {
   /** Neo theo cạnh phải của `at` (menu "⋯" sát mép phải thanh trên). */
   alignRight?: boolean;
   /**
-   * Vùng menu không được đè lên: dải ảnh nhỏ chứa nút mở menu (điện thoại). Đè lên dải là che chính nút ⋯ và các ảnh
+   * Vùng menu không được đè lên: dải ảnh nhỏ chứa nút mở menu (máy cảm ứng). Đè lên dải là che chính nút ⋯ và các ảnh
    * nhỏ, lần chạm sau vào đó thành bấm mục menu (đổi thứ tự, ẩn trang, quét lại…).
    */
   keepClear?: HTMLElement | null;
@@ -83,14 +84,18 @@ export function ContextMenu(props: {
     const width = r.width;
     // Cao đủ mọi mục, kể cả khi lần đo trước đã giới hạn chiều cao (phần bị cuộn khuất = scrollHeight − clientHeight).
     const height = r.height + el.scrollHeight - el.clientHeight;
-    const x = props.alignRight ? props.at.x - width : props.at.x;
+    let x = props.alignRight ? props.at.x - width : props.at.x;
     let top = Math.max(8, Math.min(props.at.y, innerHeight - height - 8));
     let maxHeight: number | undefined;
-    // Không đủ chỗ phía dưới (bị kẹp lên) hoặc mở ngay trong vùng cần tránh → lật lên trên vùng đó. Phía trên cũng không
-    // đủ chỗ (điện thoại xoay ngang) → menu thấp lại trong phần trống phía trên (mục cuối còn thấy bị cắt khoảng một nửa)
-    // và cuộn bên trong, không bao giờ đè vùng đó.
     const keep = props.keepClear?.getBoundingClientRect();
-    if (keep && top < keep.bottom && top + height > keep.top) {
+    if (keep && keep.height > keep.width) {
+      // Cột dọc sát mép phải: đứng hẳn bên trái cột thì kẹp theo chiều dọc bao nhiêu cũng không che nút mở menu.
+      x = keep.left - 4 - width;
+      if (height > innerHeight - 16) maxHeight = peekHeight(el, innerHeight - 16);
+    } else if (keep && top < keep.bottom && top + height > keep.top) {
+      // Không đủ chỗ phía dưới (bị kẹp lên) hoặc mở ngay trong vùng cần tránh → lật lên trên vùng đó. Phía trên cũng
+      // không đủ chỗ (điện thoại xoay ngang) → menu thấp lại trong phần trống phía trên (mục cuối còn thấy bị cắt khoảng
+      // một nửa) và cuộn bên trong, không bao giờ đè vùng đó.
       const room = Math.max(0, keep.top - 4 - 8);
       if (height > room) maxHeight = peekHeight(el, room);
       top = keep.top - 4 - (maxHeight ?? height);
