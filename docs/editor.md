@@ -79,7 +79,7 @@ drawer Hoạt động lấy từ `stage-labels.ts` (mã lạ → "Đang xử lý
 upload (`source-rail.tsx`, `use-source-images.ts`): ảnh thả trong tab hiện ngay từ Blob local khi còn đang tải (cờ ở góc
 thumbnail + tooltip "Đang tải" / "Tải lỗi" / "Chưa tải"), còn lại dùng URL ký (`GET …/chapters/:id/source-files`). Bấm = xem lớn ở canvas,
 ←/→ chuyển ảnh. Xoá / Khôi phục ảnh khi còn sửa được bộ ảnh — menu chuột phải thumbnail
-(Shift+F10 / phím Menu khi đang focus) hoặc nút góc thumbnail (hiện khi rê chuột / focus; điện thoại thay bằng nút ⋯ cạnh ảnh đang mở, mở cùng menu): `PATCH …/chapters/:id/source-files/:fileId {skip}` đặt
+(Shift+F10 / phím Menu khi đang focus) hoặc nút góc thumbnail (hiện khi rê chuột / focus; máy cảm ứng thay bằng nút ⋯ cạnh ảnh đang mở, mở cùng menu): `PATCH …/chapters/:id/source-files/:fileId {skip}` đặt
 `source_files.skip = 'user'` (giữ hàng để hoàn tác và để tải tiếp khớp bộ file); commit/ingest bỏ ảnh `skip`, nút
 nút "Dịch chương" đếm ảnh còn dùng. Chương đang mở ở tab khác → 423; đã có page → 409.
 
@@ -366,7 +366,7 @@ Desktop (≥ 1200px) giữ bố cục trên. Breakpoint trùng CSS (`chapter-wor
     (hoặc vuốt nhanh, `sheetShouldClose`). Tấm trượt mở thì dải trang ẩn. Ô nhập trong tấm 16px (Safari iOS không tự phóng).
   - Cột trang / cột ảnh gốc thành dải ảnh 44×60 cuộn ngang. Nút ⋯ (vùng chạm 44px) nằm cạnh phải ảnh đang mở, không đè lên
     ảnh nhỏ nào, nên chạm một lần vào ảnh nhỏ luôn mở ảnh đó. ⋯ mở menu trang, hoặc menu ảnh gốc (Xoá / Khôi phục ảnh, đổi
-    thứ tự) khi chương còn nháp; không cần chuột phải. Dải ảnh gốc không có nút xoá ở góc từng ảnh như desktop / tablet.
+    thứ tự) khi chương còn nháp; không cần chuột phải. Dải ảnh gốc không có nút xoá ở góc từng ảnh như màn dùng chuột.
   - Chạm liên tiếp vào ảnh nhỏ: đổi ảnh đang mở thì các ảnh nhỏ nằm giữa ảnh cũ và ảnh mới dời 48px, nên khi chạm ảnh nhỏ
     bên phải ảnh đang mở, ⋯ hiện đúng chỗ ngón tay vừa chạm. Hai chốt chặn để chạm đúp / chạm ba không thành lệnh của menu:
     lần bấm ⋯ bằng ngón hoặc chuột trong 400ms sau khi nút vừa hiện hay dời chỗ bị bỏ qua (`tap-guard.ts`; bàn phím không
@@ -389,8 +389,9 @@ Desktop (≥ 1200px) giữ bố cục trên. Breakpoint trùng CSS (`chapter-wor
   mở và ⋯ thanh trên có vùng chạm 44px. ⋯ của trang nằm dưới thumbnail chứ không đè lên nó, và bỏ qua lần bấm trong 400ms
   sau khi vừa hiện / dời chỗ như điện thoại. Menu của cột trang / cột ảnh gốc (⋯, nhấn giữ) mở bên trái cột
   (`ContextMenu keepClear`: dải dọc → đứng bên trái, dải ngang → lật lên trên), nên chạm ⋯ lần nữa luôn đóng menu chứ không
-  trúng "Dịch lại trang" / "Quét lại trang". Màn dùng chuột (`pointer: fine`) giữ ⋯ 24px ở góc thumbnail, mục menu 32px và
-  menu mở ngay dưới ⋯.
+  trúng "Dịch lại trang" / "Quét lại trang". Cột ảnh gốc của chương nháp cũng như điện thoại: không có nút xoá ở góc, chạm
+  bất kỳ chỗ nào trên thumbnail đều mở ảnh đó, xoá / khôi phục / đổi thứ tự nằm trong ⋯ của ảnh đang mở. Màn dùng chuột
+  (`pointer: fine`) giữ ⋯ và nút xoá 24px ở góc thumbnail, mục menu 32px và menu mở ngay dưới ⋯.
 - **Cảm ứng trên canvas** (`ChapterCanvas.tsx`): 2 ngón = chụm zoom quanh điểm giữa + kéo (đặt cờ đã zoom); 1 ngón ở công cụ
   Chọn kéo nền hoặc khối không kéo được = kéo canvas, chạm nền không di = bỏ chọn; chạm khối = chọn ngay lúc chạm
   (`onTouchStart`), kéo = di chuyển, chạm đúp = sửa chữ trên ảnh. Chữ / Quét chữ / Tẩy chữ dùng 1 ngón như chuột. Ngón thứ
