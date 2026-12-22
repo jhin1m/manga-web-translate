@@ -94,7 +94,7 @@ Khung 1280×800, không chọn gì: canvas rộng 1160px (1280 − rail 48 − c
   "Dịch chương" / "Chỉ xoá chữ + OCR" thành công không báo thêm (chip đã đổi); có ảnh bị loại → giữ thông báo tới khi
   chương xử lý xong.
 - **Menu nổi** (`context-menu.tsx`, dùng chung cho chuột phải thumbnail, nút ⋯ của trang, "⋯" và "Gốc ▾" thanh trên): `role="menu"`,
-  không bao giờ che nút đã mở nó, ↑/↓, Esc trả focus về nút mở; mục bật/tắt là `menuitemcheckbox`.
+  không bao giờ che nút đã mở nó (trừ menu chuột phải: mở tại con trỏ), ↑/↓, Esc trả focus về nút mở; mục bật/tắt là `menuitemcheckbox`.
 - **Menu Xuất** (`export-menu.tsx` + `export-panel.tsx`): popover `role="dialog"` ngay dưới nút Xuất (căn mép phải theo
   nút), không có lớp phủ — editor phía sau vẫn thấy. Đóng bằng Esc / bấm ra
   ngoài / bấm lại nút, trả focus về nút. Cao tối đa tới đáy cửa sổ, nội dung dài cuộn trong menu. Từ trên xuống: 1 dòng

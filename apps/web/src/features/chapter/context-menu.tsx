@@ -6,7 +6,8 @@
  * ngang (điện thoại) — không đủ chỗ phía dưới thì lật lên ngay trên nó; phía trên cũng thiếu chỗ (điện thoại
  * xoay ngang) thì menu thấp lại trong phần trống phía trên và cuộn bên trong, mục cuối còn thấy bị cắt khoảng một nửa để
  * lộ ra là còn mục bên dưới. Không có `keepClear` (dùng chuột, menu thanh trên): hết chỗ phía dưới mà bị kẹp lên đè
- * `anchor` thì menu dời sang bên trái `anchor` — bấm lại nút luôn là đóng menu, không trúng mục nào.
+ * `anchor` thì menu dời sang bên trái `anchor` (nút trong cột thumbnail: bên trái cả cột, không che ảnh nhỏ nào) — bấm lại
+ * nút luôn là đóng menu, không trúng mục nào.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CheckIcon } from "./tool-icons.tsx";
@@ -96,7 +97,9 @@ export function ContextMenu(props: {
     const covers =
       a && props.at.y >= a.bottom && top < a.bottom && top + height > a.top && left < a.right && left + width > a.left;
     // Cột dọc sát mép phải, hoặc nút sắp bị đè: đứng hẳn bên trái thì kẹp theo chiều dọc bao nhiêu cũng không che nút.
-    const beside = keep ? keep.height > keep.width && keep : covers && a;
+    // Nút nằm trong cột thumbnail thì đứng bên trái cả cột: ⋯ ở góc ảnh nhỏ, sát ngay nó là che chính ảnh đó.
+    const column = anchor?.closest(".cw-thumbs")?.getBoundingClientRect();
+    const beside = keep ? keep.height > keep.width && keep : covers && (column ?? a);
     if (beside) {
       left = inX(beside.left - 4 - width);
       if (height > innerHeight - 16) maxHeight = peekHeight(el, innerHeight - 16);

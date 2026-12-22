@@ -391,11 +391,13 @@ Desktop (≥ 1200px) giữ bố cục trên. Breakpoint trùng CSS (`chapter-wor
   sau khi vừa hiện / dời chỗ như điện thoại. Menu của cột trang / cột ảnh gốc (⋯, nhấn giữ) mở bên trái cột
   (`ContextMenu keepClear`: dải dọc → đứng bên trái, dải ngang → lật lên trên), nên chạm ⋯ lần nữa luôn đóng menu chứ không
   trúng "Dịch lại trang" / "Quét lại trang". Cột ảnh gốc của chương nháp cũng như điện thoại: không có nút xoá ở góc, chạm
-  bất kỳ chỗ nào trên thumbnail đều mở ảnh đó, xoá / khôi phục / đổi thứ tự nằm trong ⋯ của ảnh đang mở. Máy chỉ có
-  chuột giữ ⋯ và nút xoá 24px ở góc thumbnail, mục menu 32px.
+  bất kỳ chỗ nào trên thumbnail đều mở ảnh đó, xoá / khôi phục / đổi thứ tự nằm trong ⋯ của ảnh đang mở. Máy không có
+  màn cảm ứng giữ ⋯ và nút xoá 24px ở góc thumbnail, mục menu 32px. Trình duyệt quyết định máy nào là cảm ứng: Chrome /
+  Edge chỉ tính khi có màn cảm ứng, còn Firefox trên Windows có thể tính cả bút vẽ (bảng vẽ), nên máy dùng chuột + bảng vẽ
+  ở đó có thể thấy kiểu cảm ứng.
 - **Menu không bao giờ che nút đã mở nó**, với mọi loại con trỏ (`ContextMenu`): dùng chuột thì menu mở ngay dưới ⋯; hết chỗ
-  phía dưới (trang cuối cột, cửa sổ thấp) thì dời sang bên trái ⋯ thay vì bị kẹp lên đè nó, nên bấm ⋯ lần nữa luôn là đóng
-  menu. Menu chuột phải vẫn mở tại con trỏ.
+  phía dưới (trang cuối cột, cửa sổ thấp) thì dời sang bên trái cả cột thumbnail thay vì bị kẹp lên đè ⋯, nên bấm ⋯ lần nữa
+  luôn là đóng menu và không ảnh nhỏ nào bị che. Menu chuột phải vẫn mở tại con trỏ.
 - **Cảm ứng trên canvas** (`ChapterCanvas.tsx`): 2 ngón = chụm zoom quanh điểm giữa + kéo (đặt cờ đã zoom); 1 ngón ở công cụ
   Chọn kéo nền hoặc khối không kéo được = kéo canvas, chạm nền không di = bỏ chọn; chạm khối = chọn ngay lúc chạm
   (`onTouchStart`), kéo = di chuyển, chạm đúp = sửa chữ trên ảnh. Chữ / Quét chữ / Tẩy chữ dùng 1 ngón như chuột. Ngón thứ

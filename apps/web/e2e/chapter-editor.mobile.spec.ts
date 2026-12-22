@@ -1447,7 +1447,7 @@ test.describe("mouse at the tablet width", () => {
     expect(box.x + box.width).toBeCloseTo(932 - 8, 0);
   });
 
-  test("mouse at 932×430: the last page's ⋯ menu moves beside ⋯ instead of covering it; clicking ⋯ again only closes it", async ({
+  test("mouse at 932×430: the last page's ⋯ menu moves beside the column instead of covering ⋯ or its thumbnail; clicking ⋯ again only closes it", async ({
     page,
   }) => {
     await login(page);
@@ -1466,8 +1466,10 @@ test.describe("mouse at the tablet width", () => {
     expect.soft(await hitAt(page, at)).toBe("Thao tác trang 5");
     const btn = await more.boundingBox();
     const box = await page.getByRole("menu").boundingBox();
-    if (!btn || !box) throw new Error("no box");
-    expect.soft(box.x + box.width).toBeLessThanOrEqual(btn.x);
+    const thumb = await pageThumbs(page).locator(".cw-thumb").nth(4).boundingBox();
+    if (!btn || !box || !thumb) throw new Error("no box");
+    expect.soft(box.x + box.width, "menu không che ⋯").toBeLessThanOrEqual(btn.x);
+    expect.soft(box.x + box.width, "menu không che thumbnail của trang").toBeLessThanOrEqual(thumb.x);
     expect(await sizes(page, ".cw-thumb-act")).toEqual([{ w: 24, h: 24 }]);
     for (const s of await sizes(page, ".cw-ctx-menu > button")) expect(s.h).toBe(32);
     await page.mouse.click(at.x, at.y);

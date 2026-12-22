@@ -10,8 +10,9 @@ export const TABLET_QUERY = "(min-width: 768px) and (max-width: 1199px)";
 export const COARSE_QUERY = "(pointer: coarse)";
 /**
  * Điện thoại hoặc máy có màn cảm ứng ở mọi bề ngang: điện thoại lớn xoay ngang, tablet, và laptop màn cảm ứng — con trỏ
- * chính của nó là chuột nên phải hỏi `any-pointer`. Máy chỉ có chuột không khớp. Trùng quy tắc trong
- * `chapter-workspace.css`.
+ * chính của nó là chuột nên phải hỏi `any-pointer`. Chrome / Edge chỉ khớp khi máy có màn cảm ứng;
+ * Firefox trên Windows có thể tính cả bút vẽ (bảng vẽ), nên máy dùng chuột + bảng vẽ ở đó có thể thấy kiểu cảm ứng.
+ * Trùng quy tắc trong `chapter-workspace.css`.
  */
 export const TOUCH_QUERY = `${PHONE_QUERY}, (any-pointer: coarse)`;
 
