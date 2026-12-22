@@ -76,6 +76,21 @@ export async function apiCommitChapter(page: Page, number: string, seriesId: str
   return chapter.id;
 }
 
+/** Tạo series riêng cho một test (không phụ thuộc series / chương của spec khác). Trả id series. */
+export async function apiCreateSeries(page: Page, title: string) {
+  const r = await page.request.post(`/api/series`, { headers: { origin: WEB_URL }, data: { title } });
+  expect(r.status()).toBe(201);
+  return ((await r.json()) as { id: string }).id;
+}
+
+/** Server đã nhận lệnh chạy: chương rời nháp, sang bước cắt trang (kể cả khi job còn xếp hàng chờ worker). */
+export async function expectIngesting(page: Page, chapterId: string) {
+  const p = (await (await page.request.get(`/api/chapters/${chapterId}/progress`)).json()) as {
+    chapter: { status: string };
+  };
+  expect(p.chapter.status).toBe("ingesting");
+}
+
 /** Chạy worker giả (+ bước 2) tới khi mọi page của chương đã commit là "ready". */
 export async function runUntilReady(page: Page, chapterId: string, opts: FakeWorkerOptions = {}) {
   let ready = false;
