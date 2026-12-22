@@ -88,7 +88,8 @@ Giữ lại để làm tiếp khi mở lại hướng này; không ảnh hưởn
 - **Tự host**: app chỉ mở được trên chính máy cài. Docker rootless phải đặt `MTL_DOCKER_SOCK` (hoặc `MTL_UPDATER=0`);
   Docker Desktop bật Enhanced Container Isolation thì phải cập nhật tay; bản 0.2.0 cập nhật tay một lần để có updater. Chi
   tiết: [self-host.md](./self-host.md#cập-nhật).
-- **Số chương chạy cùng lúc = số worker** (mặc định 2). Nhiều chương cùng chờ thì chương tạo trước xong chậm hơn khoảng N
+- **Số chương chạy cùng lúc tối đa bằng số worker** (mặc định 2); chỉ một chương chờ thì mọi worker cùng làm chương đó.
+  Nhiều chương cùng chờ thì chương tải lên trước xong chậm hơn khoảng N
   lần với N worker. Xuất file, tẩy lại trang, OCR vùng luôn chạy trước. Chi tiết:
   [job-queue-worker.md](./job-queue-worker.md).
 - **Thả folder / lưới bìa**: Safari iOS không có hộp chọn folder; thumbnail tạo lúc xem lần đầu nên lưới hiện ô chữ cái rồi
