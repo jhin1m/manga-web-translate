@@ -262,8 +262,9 @@ Postgres được ghim major 17; nâng lên major mới (18…) là thủ tục 
 - **Chương đang chờ lượt**: chương chưa có worker nào nhận hiện "Đang chờ lượt" (kèm số chương đang chạy), tự bắt đầu
   khi có worker rảnh, không cần bấm gì. "Đang chờ worker" = không thấy worker nào chạy trong 3 phút gần đây (lần đầu
   worker còn tải model, hoặc worker đã dừng): xem `docker compose logs -f worker`.
-- **Thu hồi token worker** trong Cài đặt: token mới chỉ được sinh khi `app` khởi động lại, worker cũ sẽ 401 và restart
-  lặp tới lúc đó → chạy `docker compose restart app worker`.
+- **Token worker không còn hợp lệ** (bị thu hồi, hoặc file `data/worker/token` hỏng / mất): worker nhận 401 và restart
+  lặp. App tự quản lý token này, trong Cài đặt không có mục nào cho nó. `app` chỉ kiểm tra và sinh token mới lúc khởi
+  động → chạy `docker compose restart app worker`.
 - **Worker chạy ngoài compose**: API chặn Host lạ. Worker chạy thẳng trên máy gọi `http://localhost:8080` thì không
   cần gì thêm; worker trong container khác gọi qua tên host khác (vd `host.docker.internal`) thì thêm tên đó vào
   `MTL_ALLOWED_HOSTS` (vd `MTL_ALLOWED_HOSTS=host.docker.internal docker compose up -d`). Thiếu bước này worker nhận
@@ -283,7 +284,7 @@ sudo rm -rf data               # xoá hẳn dữ liệu (không lấy lại đư
 
 - **Xem log**: `docker compose logs -f app` (hoặc `jobs`, `worker`, `postgres`); trạng thái: `docker compose ps`.
 - **Dịch lỗi giữa chừng** (vd 25/50 trang): các lô sau vẫn chạy tiếp, cuối lượt chương hiện "Lỗi N trang". Bấm
-  "Chạy lại N trang" ở góc trên phải: chỉ chạy lại trang lỗi, trang đã xong giữ nguyên. Rê chuột lên chip đỏ để xem
+  "Chạy lại N trang lỗi" ở góc trên phải: chỉ chạy lại trang lỗi, trang đã xong giữ nguyên. Rê chuột lên chip đỏ để xem
   nguyên nhân; lỗi khoá API thì sửa khoá ở Cài đặt trước rồi mới bấm. Lỗi quá tải / 429 của nhà cung cấp AI tự thử
   lại (trang hiện "Chờ AI"), không cần bấm gì.
 - **Cổng 8080 bận** (`port is already allocated`, hoặc trang mở ra không phải app): `MTL_PORT=9090 docker compose up -d`.
@@ -295,7 +296,7 @@ sudo rm -rf data               # xoá hẳn dữ liệu (không lấy lại đư
 - **`app` restart lặp, log báo `DB đã ở schema m<X>, mới hơn bản app đang chạy`**: đang chạy image cũ hơn bản đã
   migrate DB (ghim `MTL_TAG` cũ, hoặc pull nhầm bản cũ). Dữ liệu chưa bị đụng. Dùng lại bản mới (bỏ `MTL_TAG` rồi
   `docker compose pull && docker compose up -d`), hoặc khôi phục bản dump của bản cũ (mục Backup DB) rồi mới `up -d`.
-- **Worker restart lặp**: `docker compose logs worker` — tải model lỗi (mạng) sẽ tự thử lại; `401` = token bị thu hồi
+- **Worker restart lặp**: `docker compose logs worker` — tải model lỗi (mạng) sẽ tự thử lại; `401` = token không còn hợp lệ
   (xem mục Worker).
 - **Worker tự khởi động lại giữa chừng** (log in lại dòng `mtl-worker … mode=loop` khi đang chạy job, `docker compose ps`
   có thể thấy `Restarting (137)`): thường là thiếu RAM, bị OOM kill. Tăng RAM cho Docker hoặc chạy 1 worker:

@@ -301,8 +301,9 @@ Postgres is pinned to major version 17. Moving to a new major version (18…) is
 - **Queued chapters**: a chapter no worker has picked up yet shows "Queued" (with the number of chapters running) and
   starts by itself when a worker is free. "Waiting for a worker" means no worker has been seen in the last 3 minutes (on
   first start they are still downloading models, or they have stopped): check `docker compose logs -f worker`.
-- **Revoked worker token**: a new token is only created when `app` restarts; until then the old workers get 401 and keep
-  restarting → run `docker compose restart app worker`.
+- **Worker token no longer valid** (revoked, or the file `data/worker/token` is damaged or missing): the workers get 401
+  and keep restarting. The app manages this token itself; there is nothing for it in Settings. `app` only checks it and
+  creates a new one when it starts → run `docker compose restart app worker`.
 - **Workers outside compose**: the API rejects unknown Hosts. A worker running directly on the machine that calls
   `http://localhost:8080` needs nothing extra. A worker in another container that uses a different host name (e.g.
   `host.docker.internal`) needs that name in `MTL_ALLOWED_HOSTS` (e.g.
@@ -343,7 +344,7 @@ sudo rm -rf data               # delete all data (cannot be undone); Linux needs
   `MTL_TAG`, then `docker compose pull && docker compose up -d`), or restore a dump from the old version (see
   [Automatic database backups + restore](#automatic-database-backups--restore)) before `up -d`.
 - **Workers keep restarting**: check `docker compose logs worker`. Failed model downloads (network) are retried
-  automatically; `401` = the token was revoked (see [Workers](#workers)).
+  automatically; `401` = the token is no longer valid (see [Workers](#workers)).
 - **A worker restarts in the middle of a job** (the log prints the `mtl-worker … mode=loop` line again while a job is
   running, and `docker compose ps` may show `Restarting (137)`): usually it ran out of RAM and was OOM-killed. Give Docker
   more RAM or run one worker: `MTL_WORKERS=1 docker compose up -d`.
