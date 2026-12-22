@@ -10,6 +10,10 @@
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
 }
+/* Tên model dài thì tên cắt "…", icon không co. */
+.cw-run-model svg {
+  flex: none;
+}
 .cw-run-model[aria-expanded="true"] {
   border-color: var(--c-accent);
   background: var(--c-accent-weak);
@@ -58,6 +62,8 @@
   border-radius: var(--radius);
   background: none;
   font-weight: normal;
+  /* Nút toàn cục đặt nowrap: mô tả dài phải xuống dòng, không tràn khỏi popover. */
+  white-space: normal;
 }
 button.cw-run-row:hover:not(:disabled):not([aria-disabled="true"]),
 button.cw-run-row:focus-visible {
@@ -78,10 +84,10 @@ label.cw-run-static {
 }
 .cw-run-value {
   margin-left: auto;
-  overflow: hidden;
   max-width: 60%;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Tên model dài không có dấu cách vẫn xuống dòng để đọc được đủ. */
+  overflow-wrap: anywhere;
+  text-align: right;
   color: var(--c-fg-muted);
 }
 .cw-run-text {
