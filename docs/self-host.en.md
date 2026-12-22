@@ -20,14 +20,31 @@ stored directly on disk (`./data/files`). For the multi-user version on a VPS (w
   (CVE-2025-54388, 28.2.0–28.3.2). The app has no login, so the only protection is that the port is open to `127.0.0.1`
   only.
 - RAM for Docker: **≥ 10 GB** (12 GB recommended) with the default 2 workers, or **≥ 6 GB** with `MTL_WORKERS=1` (see
-  [Workers](#workers)). Docker Desktop gives its VM less RAM than the machine has: change it in Settings → Resources →
-  Memory. Disk: ~2 GB for the AI models, plus room for your images.
+  [Workers](#workers)). Docker Desktop gives its VM less RAM than the machine has. On macOS (and Windows with Hyper-V),
+  change it in Settings → Resources → Memory. On Windows with WSL 2, see [RAM on Windows](#ram-on-windows-wsl-2). Disk: ~2 GB for the AI models, plus room for your images.
 - Internet access: to pull the images, download the models the first time, and call the AI API when translating.
 - The **Update now** button needs the Docker socket. **Rootless Docker on Linux** (no `/var/run/docker.sock`): set
   `MTL_DOCKER_SOCK=$XDG_RUNTIME_DIR/docker.sock` or `MTL_UPDATER=0`, otherwise `docker compose up -d` fails with a mount
   error. **Docker Desktop with Enhanced Container Isolation** blocks the updater: update by hand.
 - Architecture: `linux/amd64` or `linux/arm64` (Apple Silicon runs the arm64 build). NVIDIA GPUs are not supported yet.
   Windows has not been officially tested (nor have in-app updates on Windows, see [Updating](#updating)).
+
+### RAM on Windows (WSL 2)
+
+With WSL 2, Docker Desktop has no Memory setting, and WSL may only use 50% of the machine's RAM by default: a 16 GB machine
+leaves about 8 GB, which is not enough for 2 workers. Pick one:
+
+- **At least 16 GB of RAM: give WSL more.** Run `notepad "$env:USERPROFILE\.wslconfig"`, add the two lines below and save
+  (if there is already a `[wsl2]` section, only add the `memory` line):
+
+  ```ini
+  [wsl2]
+  memory=12GB
+  ```
+
+  Then quit Docker Desktop, run `wsl --shutdown` (this stops every running WSL distribution) and open Docker Desktop again.
+- **Less RAM: run 1 worker** (Docker still needs ≥ 6 GB). Put `MTL_WORKERS=1` in `.env` as described in
+  [Customize](#customize-compose-environment-variables-all-optional), then run `docker compose up -d`.
 
 ## Install (3 commands)
 
@@ -197,11 +214,17 @@ attempts left). Stopping the workers can therefore take up to ~100s. Only upgrad
 migrated database does not work with old code; to go back, restore the backup taken before the upgrade, see below).
 
 To pin a version instead of `latest`: `MTL_TAG=1.2.3 docker compose up -d` (or put `MTL_TAG=1.2.3` in the `.env` file next
-to `docker-compose.yml` so you don't have to type it again). In PowerShell, use the `.env` file: the `NAME=value command`
-form used in this guide only works in bash / zsh. While a version is pinned the app hides **Update now** and only shows
+to `docker-compose.yml` so you don't have to type it again). On Windows, use the `.env` file (see
+[Customize](#customize-compose-environment-variables-all-optional)). While a version is pinned the app hides **Update now** and only shows
 the manual commands; to get the button back, remove the `MTL_TAG` line from `.env`.
 
 ## Customize (compose environment variables, all optional)
+
+> **Windows**: the commands in this guide that look like `NAME=value docker compose …` only work in bash / zsh; PowerShell
+> reports an error. Put the variable in a `.env` file next to `docker-compose.yml` instead: run `notepad .env`, add one line
+> per variable (e.g. `MTL_WORKERS=1` or `MTL_PORT=9090`), save, then run `docker compose up -d`. To go back to the default,
+> delete the line and run `docker compose up -d` again. Don't create the file with `>` or `Out-File`. This also works on
+> Linux / macOS.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -236,11 +259,22 @@ Variables inside the image (already set by the compose file / image; you only ne
 | `worker/` | Worker token (written by the app, read-only for the workers) |
 | `models/` | AI models downloaded by the workers (can be downloaded again, no backup needed) |
 
-To back up, stop the app and copy the whole `./data` folder (you can leave out `models/`):
+To back up, stop the app and copy the whole `./data` folder (you can leave out `models/`).
+
+Linux / macOS:
 
 ```bash
 docker compose stop
 sudo cp -a data /somewhere/else/mtl-data-$(date +%F)    # Linux needs sudo: postgres/files/secrets/backups are all 0700
+docker compose start
+```
+
+Windows (PowerShell), one line at a time. The copy lands next to your install folder with the date in its name; copy it to
+another drive afterwards:
+
+```powershell
+docker compose stop
+Copy-Item -Recurse -Force data "..\mtl-data-$(Get-Date -Format yyyy-MM-dd)"
 docker compose start
 ```
 
@@ -252,7 +286,9 @@ dump of each of the last 3 schema versions, so many restarts after an upgrade do
 migration fails during an upgrade, `app` keeps restarting and the backup it just made is still there. If the image is
 older than the database, `app` stops before backing up (it does not create a new dump on every restart).
 
-To restore (replace `<file>` with the name of the dump):
+To restore (replace `<file>` with the name of the dump).
+
+Linux / macOS:
 
 ```bash
 sudo ls -l data/backups          # pick a dump
@@ -261,9 +297,20 @@ sudo cat data/backups/<file>.dump | docker compose exec -T postgres pg_restore -
 docker compose up -d
 ```
 
+Windows (PowerShell), one line at a time. Don't use `cat … | docker compose exec`: PowerShell corrupts binary files.
+
+```powershell
+dir data\backups
+docker compose stop app jobs worker
+docker compose cp "data/backups/<file>.dump" postgres:/tmp/restore.dump
+docker compose exec postgres pg_restore --clean --if-exists --create -U mtl -d postgres /tmp/restore.dump
+docker compose exec postgres rm /tmp/restore.dump
+docker compose up -d
+```
+
 `data/backups` (and `data/files`, `data/secrets`) have mode 700 and belong to uid 1000, which keeps other users of the
 machine out. On Linux every command that reads them (`ls`, `cat`, `cp`) needs `sudo` unless your user is uid 1000; on
-macOS / Windows (Docker Desktop) leave out `sudo`. `--create -d postgres` drops the `mtl` database completely and
+macOS (Docker Desktop) leave out `sudo`. `--create -d postgres` drops the `mtl` database completely and
 recreates it from the dump. This is necessary when restoring a dump older than the current schema (with `--clean` alone,
 tables from newer migrations stay behind and the next upgrade fails to migrate). Stop `app jobs worker` first (a database
 with open connections can't be dropped).
@@ -301,9 +348,11 @@ Postgres is pinned to major version 17. Moving to a new major version (18…) is
 - **Queued chapters**: a chapter no worker has picked up yet shows "Queued" (with the number of chapters running) and
   starts by itself when a worker is free. "Waiting for a worker" means no worker has been seen in the last 3 minutes (on
   first start they are still downloading models, or they have stopped): check `docker compose logs -f worker`.
-- **Worker token no longer valid** (revoked, or the file `data/worker/token` is damaged or missing): the workers
-  keep restarting, and the log shows `401` when the API rejects the token, or an error reading the token file. The app manages this token itself; there is nothing for it in Settings. `app` only checks it and
-  creates a new one when it starts → run `docker compose restart app worker`.
+- **Worker token no longer valid**: the workers keep restarting. The worker log shows
+  `token worker không hợp lệ hoặc đã bị thu hồi` (the API rejected the token), or a line starting with `token:` (the file
+  `data/worker/token` is missing, empty, or has the wrong permissions or owner). The app manages this token itself; there
+  is nothing for it in Settings. `app` only checks it and creates a new one when it starts → run
+  `docker compose restart app worker`.
 - **Workers outside compose**: the API rejects unknown Hosts. A worker running directly on the machine that calls
   `http://localhost:8080` needs nothing extra. A worker in another container that uses a different host name (e.g.
   `host.docker.internal`) needs that name in `MTL_ALLOWED_HOSTS` (e.g.
@@ -344,10 +393,12 @@ sudo rm -rf data               # delete all data (cannot be undone); Linux needs
   `MTL_TAG`, then `docker compose pull && docker compose up -d`), or restore a dump from the old version (see
   [Automatic database backups + restore](#automatic-database-backups--restore)) before `up -d`.
 - **Workers keep restarting**: check `docker compose logs worker`. Failed model downloads (network) are retried
-  automatically; `401` = the token is no longer valid (see [Workers](#workers)).
+  automatically. The line `token worker không hợp lệ hoặc đã bị thu hồi`, or a line starting with `token:`, is a token
+  problem (see [Workers](#workers)).
 - **A worker restarts in the middle of a job** (the log prints the `mtl-worker … mode=loop` line again while a job is
   running, and `docker compose ps` may show `Restarting (137)`): usually it ran out of RAM and was OOM-killed. Give Docker
-  more RAM or run one worker: `MTL_WORKERS=1 docker compose up -d`.
+  more RAM or run one worker: `MTL_WORKERS=1 docker compose up -d`. On Windows, see
+  [RAM on Windows](#ram-on-windows-wsl-2).
 - **The web app says "Can't reach the server"**: `app` is not ready yet (it is migrating on first start or after an
   update). Wait, then click Retry.
 - **Bubbles with only punctuation (`...!`) were wiped blank on pages processed earlier**: newer versions keep the original

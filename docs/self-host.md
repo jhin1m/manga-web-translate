@@ -17,7 +17,8 @@ thẳng ra đĩa (`./data/files`). Bản nhiều người dùng trên VPS (đăn
   `127.0.0.1` (trước 28.0), hoặc lộ cổng localhost sau khi reload firewalld (CVE-2025-54388, 28.2.0–28.3.2). App
   không có đăng nhập nên lớp bảo vệ duy nhất là cổng chỉ mở cho `127.0.0.1`.
 - RAM cho Docker **≥ 10 GB** (nên 12 GB) với mặc định 2 worker, hoặc **≥ 6 GB** nếu đặt `MTL_WORKERS=1` (xem [Worker](#worker)).
-  Docker Desktop giới hạn RAM của VM thấp hơn RAM máy: chỉnh ở Settings → Resources → Memory. Đĩa ~2 GB cho model AI
+  Docker Desktop giới hạn RAM của VM thấp hơn RAM máy. macOS (và Windows dùng Hyper-V): chỉnh ở Settings → Resources →
+  Memory. Windows dùng WSL 2: xem [RAM trên Windows](#ram-trên-windows-wsl-2). Đĩa ~2 GB cho model AI
   và chỗ cho ảnh truyện.
 - Internet: tải image, tải model lần đầu, gọi API AI khi dịch.
 - Nút **Cập nhật ngay** cần Docker socket. **Docker rootless trên Linux** (không có `/var/run/docker.sock`): đặt
@@ -25,11 +26,39 @@ thẳng ra đĩa (`./data/files`). Bản nhiều người dùng trên VPS (đăn
   **Docker Desktop bật Enhanced Container Isolation** chặn updater: cập nhật tay.
 - Kiến trúc `linux/amd64` hoặc `linux/arm64` (Apple Silicon chạy bản arm64). Chưa hỗ trợ GPU NVIDIA, Windows chưa kiểm (cập nhật trong app trên Windows cũng chưa kiểm, xem [Cập nhật](#cập-nhật)).
 
+### RAM trên Windows (WSL 2)
+
+Với WSL 2, Docker Desktop không có ô chỉnh Memory, và WSL mặc định chỉ được dùng 50% RAM của máy: máy 16 GB còn khoảng 8 GB,
+không đủ cho 2 worker. Chọn một trong hai cách:
+
+- **Máy có ít nhất 16 GB RAM: tăng RAM cho WSL.** Chạy `notepad "$env:USERPROFILE\.wslconfig"`, thêm hai dòng dưới rồi lưu
+  (nếu đã có mục `[wsl2]` thì chỉ thêm dòng `memory`):
+
+  ```ini
+  [wsl2]
+  memory=12GB
+  ```
+
+  Sau đó thoát Docker Desktop, chạy `wsl --shutdown` (dừng mọi bản WSL đang chạy), rồi mở lại Docker Desktop.
+- **Máy ít RAM hơn: chạy 1 worker** (Docker vẫn cần ≥ 6 GB). Ghi `MTL_WORKERS=1` vào `.env` như ở mục
+  [Tuỳ chỉnh](#tuỳ-chỉnh-biến-môi-trường-của-compose-đều-tuỳ-chọn), rồi chạy `docker compose up -d`.
+
 ## Cài (3 lệnh)
+
+Linux / macOS:
 
 ```bash
 mkdir mtl && cd mtl
 curl -fsSLO https://raw.githubusercontent.com/jhin1m/manga-web-translate/main/docker-compose.yml
+docker compose up -d
+```
+
+Windows (PowerShell): gõ đúng `curl.exe`, chạy từng dòng một.
+
+```powershell
+mkdir mtl
+cd mtl
+curl.exe -fsSLO https://raw.githubusercontent.com/jhin1m/manga-web-translate/main/docker-compose.yml
 docker compose up -d
 ```
 
@@ -166,10 +195,15 @@ Job đang chạy dở: worker chờ tối đa 90s cho job xong, quá thì job b�
 (DB đã migrate không chạy được với code cũ — muốn quay lại thì khôi phục bản backup trước nâng cấp, xem dưới).
 
 Ghim một bản thay vì `latest`: `MTL_TAG=1.2.3 docker compose up -d` (hoặc ghi `MTL_TAG=1.2.3` vào file `.env` cạnh
-`docker-compose.yml` để không phải gõ lại). Đang ghim thì app không hiện nút **Cập nhật ngay**, chỉ hiện lệnh tay; muốn
+`docker-compose.yml` để không phải gõ lại). Trên Windows, dùng `.env` (xem [Tuỳ chỉnh](#tuỳ-chỉnh-biến-môi-trường-của-compose-đều-tuỳ-chọn)). Đang ghim thì app không hiện nút **Cập nhật ngay**, chỉ hiện lệnh tay; muốn
 dùng lại nút thì bỏ dòng `MTL_TAG` khỏi `.env`.
 
 ## Tuỳ chỉnh (biến môi trường của compose, đều tuỳ chọn)
+
+> **Windows**: các lệnh dạng `TÊN=giá-trị docker compose …` trong hướng dẫn này chỉ chạy trên bash / zsh, PowerShell báo
+> lỗi. Hãy ghi biến vào file `.env` cạnh `docker-compose.yml`: chạy `notepad .env`, thêm một dòng cho mỗi biến (ví dụ
+> `MTL_WORKERS=1` hoặc `MTL_PORT=9090`), lưu, rồi chạy `docker compose up -d`. Muốn về mặc định thì xoá dòng đó và chạy lại
+> `docker compose up -d`. Đừng tạo file bằng `>` hay `Out-File`. Cách này cũng dùng được trên Linux / macOS.
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
@@ -204,11 +238,21 @@ Biến bên trong image (compose/image đã đặt sẵn, chỉ cần biết khi
 | `worker/` | Token worker (app ghi, worker chỉ đọc) |
 | `models/` | Model AI worker tải về (tải lại được, không cần sao lưu) |
 
-Sao lưu = dừng app rồi chép cả thư mục `./data` (trừ `models/` nếu muốn):
+Sao lưu = dừng app rồi chép cả thư mục `./data` (trừ `models/` nếu muốn).
+
+Linux / macOS:
 
 ```bash
 docker compose stop
 sudo cp -a data /nơi/khác/mtl-data-$(date +%F)    # Linux cần sudo: postgres/files/secrets/backups đều 0700
+docker compose start
+```
+
+Windows (PowerShell), từng dòng một. Bản sao nằm cạnh thư mục cài, tên có ngày; nên chép tiếp sang ổ khác:
+
+```powershell
+docker compose stop
+Copy-Item -Recurse -Force data "..\mtl-data-$(Get-Date -Format yyyy-MM-dd)"
 docker compose start
 ```
 
@@ -219,7 +263,9 @@ giữ 5 bản mới nhất **cộng** bản mới nhất của mỗi phiên bả
 nâng cấp không xoá mất bản trước nâng cấp. Migrate lỗi khi nâng cấp → `app` restart lặp, bản backup vừa tạo vẫn còn.
 Image cũ hơn DB → `app` dừng trước khi backup (không tạo dump mới mỗi lần restart).
 
-Khôi phục (thay `<file>` bằng tên bản dump):
+Khôi phục (thay `<file>` bằng tên bản dump).
+
+Linux / macOS:
 
 ```bash
 sudo ls -l data/backups          # chọn bản dump
@@ -228,8 +274,19 @@ sudo cat data/backups/<file>.dump | docker compose exec -T postgres pg_restore -
 docker compose up -d
 ```
 
+Windows (PowerShell), từng dòng một. Đừng dùng `cat … | docker compose exec`: PowerShell làm hỏng file nhị phân.
+
+```powershell
+dir data\backups
+docker compose stop app jobs worker
+docker compose cp "data/backups/<file>.dump" postgres:/tmp/restore.dump
+docker compose exec postgres pg_restore --clean --if-exists --create -U mtl -d postgres /tmp/restore.dump
+docker compose exec postgres rm /tmp/restore.dump
+docker compose up -d
+```
+
 `data/backups` (và `data/files`, `data/secrets`) quyền 700, chủ uid 1000 — chặn user khác trên máy → trên Linux mọi
-lệnh đọc trong đó (`ls`, `cat`, `cp`) cần `sudo` nếu user của bạn không phải uid 1000; macOS/Windows (Docker Desktop)
+lệnh đọc trong đó (`ls`, `cat`, `cp`) cần `sudo` nếu user của bạn không phải uid 1000; macOS (Docker Desktop)
 bỏ `sudo`. `--create -d postgres` xoá hẳn database `mtl` rồi tạo lại từ bản dump — cần thiết khi khôi phục bản cũ hơn schema
 hiện tại (chỉ `--clean` sẽ để sót bảng của migration mới, lần nâng cấp sau migrate lỗi). Phải dừng `app jobs worker`
 trước (database đang có kết nối thì không xoá được).
@@ -262,9 +319,10 @@ Postgres được ghim major 17; nâng lên major mới (18…) là thủ tục 
 - **Chương đang chờ lượt**: chương chưa có worker nào nhận hiện "Đang chờ lượt" (kèm số chương đang chạy), tự bắt đầu
   khi có worker rảnh, không cần bấm gì. "Đang chờ worker" = không thấy worker nào chạy trong 3 phút gần đây (lần đầu
   worker còn tải model, hoặc worker đã dừng): xem `docker compose logs -f worker`.
-- **Token worker không còn hợp lệ** (bị thu hồi, hoặc file `data/worker/token` hỏng / mất): worker restart lặp, log báo
-  `401` khi API từ chối token, hoặc báo lỗi đọc file token. App tự quản lý token này, trong Cài đặt không có mục nào cho nó. `app` chỉ kiểm tra và sinh token mới lúc khởi
-  động → chạy `docker compose restart app worker`.
+- **Token worker không còn hợp lệ**: worker restart lặp. Log worker có dòng `token worker không hợp lệ hoặc đã bị thu hồi`
+  (API từ chối token), hoặc dòng bắt đầu bằng `token:` (file `data/worker/token` mất, rỗng, sai quyền hoặc sai chủ). App
+  tự quản lý token này, trong Cài đặt không có mục nào cho nó. `app` chỉ kiểm tra và sinh token mới lúc khởi động → chạy
+  `docker compose restart app worker`.
 - **Worker chạy ngoài compose**: API chặn Host lạ. Worker chạy thẳng trên máy gọi `http://localhost:8080` thì không
   cần gì thêm; worker trong container khác gọi qua tên host khác (vd `host.docker.internal`) thì thêm tên đó vào
   `MTL_ALLOWED_HOSTS` (vd `MTL_ALLOWED_HOSTS=host.docker.internal docker compose up -d`). Thiếu bước này worker nhận
@@ -296,11 +354,11 @@ sudo rm -rf data               # xoá hẳn dữ liệu (không lấy lại đư
 - **`app` restart lặp, log báo `DB đã ở schema m<X>, mới hơn bản app đang chạy`**: đang chạy image cũ hơn bản đã
   migrate DB (ghim `MTL_TAG` cũ, hoặc pull nhầm bản cũ). Dữ liệu chưa bị đụng. Dùng lại bản mới (bỏ `MTL_TAG` rồi
   `docker compose pull && docker compose up -d`), hoặc khôi phục bản dump của bản cũ (mục Backup DB) rồi mới `up -d`.
-- **Worker restart lặp**: `docker compose logs worker` — tải model lỗi (mạng) sẽ tự thử lại; `401` = token không còn hợp lệ
-  (xem mục Worker).
+- **Worker restart lặp**: `docker compose logs worker` — tải model lỗi (mạng) sẽ tự thử lại. Dòng
+  `token worker không hợp lệ hoặc đã bị thu hồi`, hoặc dòng bắt đầu bằng `token:`, là lỗi token (xem mục [Worker](#worker)).
 - **Worker tự khởi động lại giữa chừng** (log in lại dòng `mtl-worker … mode=loop` khi đang chạy job, `docker compose ps`
   có thể thấy `Restarting (137)`): thường là thiếu RAM, bị OOM kill. Tăng RAM cho Docker hoặc chạy 1 worker:
-  `MTL_WORKERS=1 docker compose up -d`.
+  `MTL_WORKERS=1 docker compose up -d`. Trên Windows xem [RAM trên Windows](#ram-trên-windows-wsl-2).
 - **Mở web báo "Không kết nối được máy chủ"**: `app` chưa chạy xong (lần đầu/sau cập nhật đang migrate) — đợi rồi bấm Thử lại.
 - **Bóng chỉ có dấu câu (`...!`) bị xoá trắng trên trang đã xử lý trước đây**: bản mới giữ nguyên hình gốc cho vùng không
   có chữ/số, nhưng trang cũ phải **Quét lại trang** mới áp dụng.
