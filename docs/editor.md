@@ -79,7 +79,7 @@ drawer Hoạt động lấy từ `stage-labels.ts` (mã lạ → "Đang xử lý
 upload (`source-rail.tsx`, `use-source-images.ts`): ảnh thả trong tab hiện ngay từ Blob local khi còn đang tải (cờ ở góc
 thumbnail + tooltip "Đang tải" / "Tải lỗi" / "Chưa tải"), còn lại dùng URL ký (`GET …/chapters/:id/source-files`). Bấm = xem lớn ở canvas,
 ←/→ chuyển ảnh. Xoá / Khôi phục ảnh khi còn sửa được bộ ảnh — menu chuột phải thumbnail
-(Shift+F10 / phím Menu khi đang focus) hoặc nút góc thumbnail (hiện khi rê chuột / focus; điện thoại thay bằng nút ⋯ cạnh ảnh đang mở, mở cùng menu): `PATCH …/chapters/:id/source-files/:fileId {skip}` đặt
+(Shift+F10 / phím Menu khi đang focus) hoặc nút góc thumbnail (hiện khi rê chuột / focus; máy cảm ứng thay bằng nút ⋯ cạnh ảnh đang mở, mở cùng menu): `PATCH …/chapters/:id/source-files/:fileId {skip}` đặt
 `source_files.skip = 'user'` (giữ hàng để hoàn tác và để tải tiếp khớp bộ file); commit/ingest bỏ ảnh `skip`, nút
 nút "Dịch chương" đếm ảnh còn dùng. Chương đang mở ở tab khác → 423; đã có page → 409.
 
@@ -354,7 +354,7 @@ cuộn ngang, đang sửa chữ, đang giữ nút chuột (kéo box/canvas), tra
 ## Điện thoại và tablet (cảm ứng)
 
 Desktop (≥ 1200px) giữ bố cục trên. Breakpoint trùng CSS (`chapter-workspace.css`, cuối file) và `features/editor/use-media.ts`
-(`usePhone`, `TABLET_QUERY`, `COARSE_QUERY`).
+(`usePhone`, `useTouch`, `TABLET_QUERY`, `COARSE_QUERY`).
 
 - **Điện thoại (≤ 767px)** — lưới một cột: thanh trên · băng cảnh báo · canvas · tấm trượt · dải trang · thanh công cụ đáy.
   - Thanh trên chỉ còn ‹ (tên series chỉ cho trình đọc màn hình), "Ch.N", chip trạng thái (cắt "…"), cụm Chạy (nút model chỉ
@@ -366,7 +366,7 @@ Desktop (≥ 1200px) giữ bố cục trên. Breakpoint trùng CSS (`chapter-wor
     (hoặc vuốt nhanh, `sheetShouldClose`). Tấm trượt mở thì dải trang ẩn. Ô nhập trong tấm 16px (Safari iOS không tự phóng).
   - Cột trang / cột ảnh gốc thành dải ảnh 44×60 cuộn ngang. Nút ⋯ (vùng chạm 44px) nằm cạnh phải ảnh đang mở, không đè lên
     ảnh nhỏ nào, nên chạm một lần vào ảnh nhỏ luôn mở ảnh đó. ⋯ mở menu trang, hoặc menu ảnh gốc (Xoá / Khôi phục ảnh, đổi
-    thứ tự) khi chương còn nháp; không cần chuột phải. Dải ảnh gốc không có nút xoá ở góc từng ảnh như desktop / tablet.
+    thứ tự) khi chương còn nháp; không cần chuột phải. Dải ảnh gốc không có nút xoá ở góc từng ảnh như máy chỉ có chuột.
   - Chạm liên tiếp vào ảnh nhỏ: đổi ảnh đang mở thì các ảnh nhỏ nằm giữa ảnh cũ và ảnh mới dời 48px, nên khi chạm ảnh nhỏ
     bên phải ảnh đang mở, ⋯ hiện đúng chỗ ngón tay vừa chạm. Hai chốt chặn để chạm đúp / chạm ba không thành lệnh của menu:
     lần bấm ⋯ bằng ngón hoặc chuột trong 400ms sau khi nút vừa hiện hay dời chỗ bị bỏ qua (`tap-guard.ts`; bàn phím không
@@ -383,7 +383,21 @@ Desktop (≥ 1200px) giữ bố cục trên. Breakpoint trùng CSS (`chapter-wor
     đúng phần còn thấy; bàn phím mở (`data-kb`) thì ẩn dải trang và thanh đáy. Trang bị phóng cả trang (scale ≠ 1) không tính.
 - **Tablet (768–1199px)**: giữ rail trái và cột trang; **mọi panel nổi đè mép trái canvas** (Văn bản rộng tối đa 480px), canvas
   giữ bề ngang; `chapterStore.cover` = bề ngang panel đang đè nên khối dưới panel vẫn cuộn lộ ra được, cụm pager căn giữa
-  phần canvas còn lộ (`--cw-cover`). Thanh trên ẩn tên series, chip ngôn ngữ chỉ icon, nút model chỉ icon.
+  phần canvas còn lộ (`--cw-cover`). Thanh trên ẩn tên series, chip ngôn ngữ chỉ icon, nút model chỉ icon. Điện thoại lớn
+  xoay ngang (932×430, 844×390) rộng ≥ 768px nên cũng dùng bố cục này.
+- **Menu và nút ⋯ trên máy có màn cảm ứng ở bố cục tablet / desktop** (`any-pointer: coarse`, `useTouch`; gồm cả laptop màn
+  cảm ứng, kể cả lúc đang dùng chuột): mục menu, ⋯ của trang đang
+  mở và ⋯ thanh trên có vùng chạm 44px. ⋯ của trang nằm dưới thumbnail chứ không đè lên nó, và bỏ qua lần bấm trong 400ms
+  sau khi vừa hiện / dời chỗ như điện thoại. Menu của cột trang / cột ảnh gốc (⋯, nhấn giữ) mở bên trái cột
+  (`ContextMenu keepClear`: dải dọc → đứng bên trái, dải ngang → lật lên trên), nên chạm ⋯ lần nữa luôn đóng menu chứ không
+  trúng "Dịch lại trang" / "Quét lại trang". Cột ảnh gốc của chương nháp cũng như điện thoại: không có nút xoá ở góc, chạm
+  bất kỳ chỗ nào trên thumbnail đều mở ảnh đó, xoá / khôi phục / đổi thứ tự nằm trong ⋯ của ảnh đang mở. Máy không có
+  màn cảm ứng giữ ⋯ và nút xoá 24px ở góc thumbnail, mục menu 32px. Trình duyệt quyết định máy nào là cảm ứng: Chrome /
+  Edge chỉ tính khi có màn cảm ứng, còn Firefox trên Windows có thể tính cả bút vẽ (bảng vẽ), nên máy dùng chuột + bảng vẽ
+  ở đó có thể thấy kiểu cảm ứng.
+- **Menu không bao giờ che nút đã mở nó**, với mọi loại con trỏ (`ContextMenu`): dùng chuột thì menu mở ngay dưới ⋯; hết chỗ
+  phía dưới (trang cuối cột, cửa sổ thấp) thì dời sang bên trái cả cột thumbnail thay vì bị kẹp lên đè ⋯, nên bấm ⋯ lần nữa
+  luôn là đóng menu và không ảnh nhỏ nào bị che. Menu chuột phải vẫn mở tại con trỏ.
 - **Cảm ứng trên canvas** (`ChapterCanvas.tsx`): 2 ngón = chụm zoom quanh điểm giữa + kéo (đặt cờ đã zoom); 1 ngón ở công cụ
   Chọn kéo nền hoặc khối không kéo được = kéo canvas, chạm nền không di = bỏ chọn; chạm khối = chọn ngay lúc chạm
   (`onTouchStart`), kéo = di chuyển, chạm đúp = sửa chữ trên ảnh. Chữ / Quét chữ / Tẩy chữ dùng 1 ngón như chuột. Ngón thứ
@@ -392,7 +406,8 @@ Desktop (≥ 1200px) giữ bố cục trên. Breakpoint trùng CSS (`chapter-wor
   khối đang chọn trước lúc chạm và không mở tấm trượt theo cử chỉ đó. Ngón chạm khối giữa lúc chụm không chọn / kéo khối.
   Ngón thứ ba bị bỏ qua; nhấc một ngón mà còn ≥ 2 ngón thì chụm tiếp theo cặp mới, không nhảy khung nhìn. Màn cảm ứng /
   điện thoại: tay nắm Transformer 20px, núm xoay cách khung 32px.
-- E2E: `apps/web/e2e/chapter-editor.mobile.spec.ts` (project `mobile`, chạm / chụm qua CDP `Input.dispatchTouchEvent`);
+- E2E: `apps/web/e2e/chapter-editor.mobile.spec.ts` (project `mobile`, chạm / chụm qua CDP `Input.dispatchTouchEvent`),
+  `touch-laptop.spec.ts` (con trỏ chính là chuột + có màn cảm ứng, giả lập bằng cờ khởi động Chromium);
   `E2E_SHOTS=<thư mục>` lưu ảnh chụp các bước.
 
 ## Phím tắt

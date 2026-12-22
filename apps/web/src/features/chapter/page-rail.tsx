@@ -5,13 +5,14 @@
  * page và cuộn canvas tới (bỏ chọn); ⌘-click (macOS) / Ctrl-click / Shift-click = chọn trang để dịch riêng
  * (page-selection.ts), có chọn → thanh "Dịch N trang · Bỏ chọn" ở đầu cột. Thao tác trang là một menu: nút ⋯ luôn hiện
  * trên trang đang mở, chuột phải (Shift+F10 / phím Menu) mở cùng menu — Dịch / Dịch lại trang, Quét lại trang, Bỏ chỉnh sửa tay (khi khác
- * bản AI), Ẩn trang. Điện thoại: bỏ qua lần bấm ⋯ ngay sau khi nó hiện / dời chỗ (`tap-guard.ts`) và menu mở phía trên dải
- * trang (thiếu chỗ thì menu thấp lại và cuộn bên trong), như dải ảnh gốc. Trang khác chỉ có Ẩn trang; bấm trang ẩn
+ * bản AI), Ẩn trang. Máy có màn cảm ứng: ⋯ 44px nằm ngoài thumbnail (điện thoại: cạnh phải; bố cục tablet và máy tính: bên
+ * dưới), bỏ qua lần bấm ⋯ ngay sau khi nó hiện / dời chỗ (`tap-guard.ts`), và menu không đè dải trang: điện thoại mở phía
+ * trên dải (thiếu chỗ thì menu thấp lại và cuộn bên trong, như dải ảnh gốc), bố cục tablet và máy tính mở bên trái cột. Trang khác chỉ có Ẩn trang; bấm trang ẩn
  * mở menu Khôi phục. Số trang giữ số gốc (ord + 1) — trang ẩn để lại lỗ số, khớp bảng văn bản và Tìm/Thay.
  */
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "../../i18n/t.ts";
-import { usePhone } from "../editor/use-media.ts";
+import { useTouch } from "../editor/use-media.ts";
 import type { PageImage, ProgressPage } from "./api.ts";
 import { ContextMenu, isMenuKey, type MenuAt, type MenuItem, menuAtElement } from "./context-menu.tsx";
 import { selectablePage } from "./page-selection.ts";
@@ -50,8 +51,8 @@ export const PageRail = memo(function PageRail(props: {
   onResetEdits(page: ProgressPage): void;
 }) {
   const { t, tp } = useT();
-  const phone = usePhone();
-  const guard = useTapGuard(phone);
+  const touch = useTouch();
+  const guard = useTapGuard(touch);
   const [menu, setMenu] = useState<{ page: ProgressPage; at: MenuAt; anchor: HTMLElement } | null>(null);
   const all = useMemo(
     () => [...props.pages, ...props.hidden].sort((a, b) => a.ord - b.ord),
@@ -230,7 +231,7 @@ export const PageRail = memo(function PageRail(props: {
         <ContextMenu
           at={menu.at}
           anchor={menu.anchor}
-          keepClear={phone ? menu.anchor.closest<HTMLElement>(".cw-thumbs") : null}
+          keepClear={touch ? menu.anchor.closest<HTMLElement>(".cw-thumbs") : null}
           label={t("chapter.pageRail.menuLabel", { page: menu.page.ord + 1 })}
           items={menuItems(menu.page)}
           onClose={() => setMenu(null)}

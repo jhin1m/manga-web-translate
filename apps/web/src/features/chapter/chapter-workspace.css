@@ -1394,6 +1394,42 @@ label.cw-field-head {
   }
 }
 
+/*
+ * Có màn cảm ứng, mọi bề ngang (điện thoại, tablet, laptop màn cảm ứng — trùng `TOUCH_QUERY` của use-media.ts): ⋯ và mục menu ≥ 44px. ⋯ của ảnh / trang đang mở
+ * nằm ngoài thumbnail (bên dưới trong cột dọc), không chồng lên: vùng chạm 44px mà đè lên thumbnail thì chạm vào ảnh nhỏ
+ * lại trúng nút. Vùng chạm trong suốt, hình 24px vẽ bằng ::before.
+ */
+@media (max-width: 767px), (any-pointer: coarse) {
+  .cw-ctx-menu > button {
+    min-height: 44px;
+  }
+  .cw-top .cw-more {
+    flex: none;
+    width: 44px;
+    height: 44px;
+  }
+  .cw-thumb-act[data-always] {
+    position: relative;
+    top: auto;
+    right: auto;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    isolation: isolate;
+  }
+  .cw-thumb-act[data-always]::before {
+    content: "";
+    position: absolute;
+    inset: 10px;
+    z-index: -1;
+    border: 1px solid var(--c-line-strong);
+    border-radius: 4px;
+    background: var(--c-bg);
+  }
+}
+
 /* Tablet: giữ rail trái + cột trang; mọi panel nổi đè mép trái canvas (canvas không bị panel 560px bóp hẹp). */
 @media (min-width: 768px) and (max-width: 1199px) {
   .cw {
@@ -1605,31 +1641,10 @@ label.cw-field-head {
   .cw-thumb-flag {
     left: 2px;
   }
-  /* ⋯ của ảnh / trang đang mở nằm cạnh phải thumbnail, không chồng lên: vùng chạm 44px mà đè lên thumbnail 44px thì
-     chạm vào ảnh nhỏ lại trúng nút. Vùng chạm trong suốt, hình 24px vẽ bằng ::before. */
+  /* ⋯ của ảnh / trang đang mở nằm cạnh phải thumbnail (cỡ và kiểu ở quy tắc cảm ứng phía trên). */
   .cw-thumb-item:has(> .cw-thumb-act) {
     flex-direction: row;
     gap: var(--sp-1);
-  }
-  .cw-thumb-act {
-    position: relative;
-    top: auto;
-    right: auto;
-    flex: none;
-    width: 44px;
-    height: 44px;
-    border: 0;
-    background: transparent;
-    isolation: isolate;
-  }
-  .cw-thumb-act::before {
-    content: "";
-    position: absolute;
-    inset: 10px;
-    z-index: -1;
-    border: 1px solid var(--c-line-strong);
-    border-radius: 4px;
-    background: var(--c-bg);
   }
   .cw-thumb-item[data-drop]::before {
     top: 0;
@@ -1672,10 +1687,6 @@ label.cw-field-head {
   .cw-zoom-btn {
     min-height: 44px;
   }
-  .cw-ctx-menu > button {
-    min-height: 44px;
-  }
-
   /* Vùng chạm ≥ 44px cho mọi nút / ô / chip của màn chương: thanh trên, tấm trượt, thanh phụ công cụ, popover. */
   .cw
   :is(

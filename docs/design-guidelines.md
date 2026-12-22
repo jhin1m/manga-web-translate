@@ -74,7 +74,7 @@ Khung 1280×800, không chọn gì: canvas rộng 1160px (1280 − rail 48 − c
 | Thanh phụ trên canvas | **Chữ** / **Tẩy chữ** (Tô ↔ Tẩy nét, cỡ bút, Bỏ nét, Xoá chữ vùng tô) / **Quét chữ** (Xoá chữ gốc; đang quét: n vùng + Huỷ) không có panel riêng: 1 dòng nổi giữa mép trên canvas |
 | Panel Văn bản 560px | Một nút rail, 4 tab (`role="tablist"`, ←/→/Home/End): **Bản dịch** (bảng văn bản cả chương, 4 cột: Vị trí "trang·khối", Gốc, Dịch sửa tại chỗ, cờ — cờ "!" cần xem / "↻" AI có bản mới, có tên truy cập + tooltip; Loại khối ở panel khối) · **Tìm / Thay** · **Glossary** · **Hiệu đính · N** (N = gợi ý chờ duyệt, ẩn khi 0). Tab đã mở giữ nội dung (kết quả xem trước Tìm/Thay; hộp xác nhận hiệu đính đóng khi rời tab vì giá ước tính sẽ cũ); đóng mặc định, không nhớ qua tải lại. Ctrl/⌘+F mở tab Tìm / Thay và focus ô tìm. Chiếm cột bên cạnh canvas (không đè). Hiệu đính: hộp xác nhận 1 dòng "N trang · giá · thời gian" + nút Chạy + ⓘ (dữ liệu gửi lên nhà cung cấp AI) |
 | Canvas | Trang active, mặc định **Vừa khung**; một cụm giữa đáy "‹ n/M › · 62%" (căn giữa phần canvas còn lộ khi panel khối đè nên không bị che); nút % đổi Vừa khung ↔ 100% (100% giữ khi đổi trang), zoom khác bằng Ctrl/⌘+cuộn; không còn thanh nổi cạnh khối — thao tác khối ở đầu panel khối |
-| Cột thumbnail phải 72px | Chỉ ảnh 52×72 + số trang, không chữ, không đầu cột (tổng trang ở pager, nhảy trang cần xem ở chip). Trạng thái = viền + cờ ở góc, tên đầy đủ trong tooltip và `aria-label`: "×" (viền đỏ) lỗi · "!" (viền cam) cần xem / chờ AI · thanh % khi AI đang chạy · trang ẩn mờ + viền đứt; trang bình thường không cờ. Trang đang mở: outline màu nhấn + nút ⋯ luôn hiện. Thao tác trang là **một menu**: nút ⋯ (trang đang mở) hoặc chuột phải / Shift+F10 mở cùng menu — Dịch / Dịch lại trang, Quét lại trang, Bỏ chỉnh sửa tay (chỉ khi khác bản AI, không hỏi lại: Ctrl/⌘+Z hoặc toast Hoàn tác), Ẩn trang. Trang khác: chuột phải chỉ có Ẩn trang; trang ẩn bấm hoặc chuột phải → Khôi phục. Không có nút thùng rác khi rê chuột. Cột ảnh gốc (chưa cắt trang) cùng cỡ: cờ ở góc thay nhãn "Đang tải" / "Tải lỗi"…, nút xoá / khôi phục ở góc thumbnail |
+| Cột thumbnail phải 72px | Chỉ ảnh 52×72 + số trang, không chữ, không đầu cột (tổng trang ở pager, nhảy trang cần xem ở chip). Trạng thái = viền + cờ ở góc, tên đầy đủ trong tooltip và `aria-label`: "×" (viền đỏ) lỗi · "!" (viền cam) cần xem / chờ AI · thanh % khi AI đang chạy · trang ẩn mờ + viền đứt; trang bình thường không cờ. Trang đang mở: outline màu nhấn + nút ⋯ luôn hiện (máy cảm ứng: vùng chạm 44px, nằm dưới thumbnail). Thao tác trang là **một menu**: nút ⋯ (trang đang mở) hoặc chuột phải / Shift+F10 mở cùng menu — Dịch / Dịch lại trang, Quét lại trang, Bỏ chỉnh sửa tay (chỉ khi khác bản AI, không hỏi lại: Ctrl/⌘+Z hoặc toast Hoàn tác), Ẩn trang. Trang khác: chuột phải chỉ có Ẩn trang; trang ẩn bấm hoặc chuột phải → Khôi phục. Không có nút thùng rác khi rê chuột. Cột ảnh gốc (chưa cắt trang) cùng cỡ: cờ ở góc thay nhãn "Đang tải" / "Tải lỗi"…, nút xoá / khôi phục ở góc thumbnail (máy cảm ứng: nằm trong ⋯ của ảnh đang mở) |
 
 - **Tên chương** ("Ch.N", tên truy cập "Chương N") bấm được → popover đổi series (select) / số chương / ngôn ngữ
   Dịch từ – Sang của series (`chapter-meta-popover.tsx`, `PATCH /series/:id` rồi `PATCH /chapters/:id`; trùng số →
@@ -94,7 +94,7 @@ Khung 1280×800, không chọn gì: canvas rộng 1160px (1280 − rail 48 − c
   "Dịch chương" / "Chỉ xoá chữ + OCR" thành công không báo thêm (chip đã đổi); có ảnh bị loại → giữ thông báo tới khi
   chương xử lý xong.
 - **Menu nổi** (`context-menu.tsx`, dùng chung cho chuột phải thumbnail, nút ⋯ của trang, "⋯" và "Gốc ▾" thanh trên): `role="menu"`,
-  ↑/↓, Esc trả focus về nút mở; mục bật/tắt là `menuitemcheckbox`.
+  không bao giờ che nút đã mở nó (trừ menu chuột phải: mở tại con trỏ), ↑/↓, Esc trả focus về nút mở; mục bật/tắt là `menuitemcheckbox`.
 - **Menu Xuất** (`export-menu.tsx` + `export-panel.tsx`): popover `role="dialog"` ngay dưới nút Xuất (căn mép phải theo
   nút), không có lớp phủ — editor phía sau vẫn thấy. Đóng bằng Esc / bấm ra
   ngoài / bấm lại nút, trả focus về nút. Cao tối đa tới đáy cửa sổ, nội dung dài cuộn trong menu. Từ trên xuống: 1 dòng
@@ -152,7 +152,8 @@ Khung 1280×800, không chọn gì: canvas rộng 1160px (1280 − rail 48 − c
 ## Responsive
 
 - **Breakpoint**: điện thoại `max-width: 767px`, tablet `768px–1199px`, desktop ≥ 1200px giữ nguyên bố cục gốc. Quy tắc
-  cảm ứng dùng `@media (max-width: 767px), (pointer: coarse)` (điện thoại + tablet cảm ứng); quy tắc bố cục chỉ dùng
+  cảm ứng dùng `@media (max-width: 767px), (pointer: coarse)` (điện thoại + tablet cảm ứng); ⋯ và menu
+  của màn chương dùng `any-pointer: coarse` để gồm cả laptop màn cảm ứng; quy tắc bố cục chỉ dùng
   `max-width: 767px`. Màn hẹp hơn đã có sẵn (900 / 720 / 640 / 480px) vẫn giữ.
 - **Không cuộn ngang**: `document.documentElement.scrollWidth <= window.innerWidth` ở mọi màn. Bảng nhiều cột thành
   danh sách thẻ bằng `table.data.table-stack` (tokens.css): ô có `data-label` hiện nhãn cột bên trái, ô đầu không nhãn

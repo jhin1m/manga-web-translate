@@ -1,6 +1,6 @@
 /** Dùng chung cho các spec: state seed (global-setup) + đăng nhập (dev auto-login hoặc form) rồi chờ home `/`. */
 import { readFileSync } from "node:fs";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { type E2EState, fileUrl, STATE_FILE, WEB_URL } from "./env.ts";
 import { type FakeWorkerOptions, PNG_1PX, runFakeWorker } from "./fake-worker.ts";
 
@@ -183,3 +183,76 @@ export const expectVisiblePages = (page: Page, n: number) =>
 
 /** Nút % trong cụm pager giữa đáy canvas (đổi Vừa khung ↔ 100%). */
 export const zoomButton = (page: Page) => page.locator(".cw-pager .cw-zoom-btn");
+
+/** Tâm phần tử trên màn. */
+export const centerOf = async (el: Locator): Promise<{ x: number; y: number }> => {
+  const r = await el.boundingBox();
+  if (!r) throw new Error("no box");
+  return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+};
+
+/**
+ * Mọi request khác GET mà trang gửi đi kể từ lúc gọi, trừ khoá sửa chương (`/lock`: giữ chỗ / gia hạn định kỳ, không
+ * đổi dữ liệu chương).
+ */
+export const trackWrites = (page: Page) => {
+  const writes: string[] = [];
+  page.on("request", (r) => {
+    const path = new URL(r.url()).pathname;
+    if (r.method() !== "GET" && !path.endsWith("/lock")) writes.push(`${r.method()} ${path} ${r.postData() ?? ""}`);
+  });
+  return writes;
+};
+
+/** Chương nháp `count` ảnh (tạo + upload qua API, chưa commit) — màn chương sẽ có nút "Dịch chương". */
+export async function draftChapter(page: Page, number: string, count = 1) {
+  const headers = { origin: WEB_URL };
+  const created = await page.request.post("/api/chapters", {
+    headers,
+    data: {
+      series_id: state.seriesId,
+      number,
+      files: Array.from({ length: count }, (_, i) => ({
+        name: `${i + 1}.png`,
+        content_type: "image/png",
+        bytes: PNG_1PX.length,
+      })),
+    },
+  });
+  expect(created.status()).toBe(201);
+  const { chapter, files } = (await created.json()) as {
+    chapter: { id: string };
+    files: { url: string; fields: Record<string, string> }[];
+  };
+  expect(files).toHaveLength(count);
+  for (const f of files) {
+    const form = new FormData();
+    for (const [k, v] of Object.entries(f.fields)) form.append(k, v);
+    form.append("file", new Blob([new Uint8Array(PNG_1PX)], { type: "image/png" }));
+    expect((await fetch(fileUrl(f.url), { method: "POST", body: form })).status).toBe(204);
+  }
+  return chapter.id;
+}
+
+/** Hộp menu đang mở so với nút mở nó và cột trang (tablet): chỗ sai, rỗng = đạt. */
+export const columnMenuClear = (page: Page) =>
+  page.evaluate(() => {
+    const menu = document.querySelector(".cw-ctx-menu")?.getBoundingClientRect();
+    const column = document.querySelector(".cw-thumbs")?.getBoundingClientRect();
+    if (!menu || !column) return [`menu: ${!!menu}, cột trang: ${!!column}`];
+    const bad: string[] = [];
+    const hits = (r: DOMRect) =>
+      r.left < menu.right && menu.left < r.right && r.top < menu.bottom && menu.top < r.bottom;
+    for (const act of document.querySelectorAll(".cw-thumb-act"))
+      if (hits(act.getBoundingClientRect())) bad.push(`menu che ${act.getAttribute("aria-label")}`);
+    if (hits(column)) bad.push("menu che cột trang");
+    if (menu.top < 0 || menu.left < 0 || menu.bottom > innerHeight || menu.right > innerWidth)
+      bad.push("menu lọt ra ngoài màn");
+    return bad;
+  });
+
+/** Bề ngang × cao của mọi phần tử khớp `sel`. */
+export const sizes = (page: Page, sel: string) =>
+  page
+    .locator(sel)
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ w: r.width, h: r.height })));

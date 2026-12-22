@@ -3,17 +3,17 @@
  * (52×72): thumbnail từng ảnh theo thứ tự upload + số, hiện ngay khi thả file (Blob local). Bấm = xem ảnh đó ở canvas.
  * Trạng thái (Đã xoá / Credit · tự bỏ / Đang tải / Tải lỗi / Chưa tải / Có thể là credit) = cờ ở góc thumbnail + tên
  * truy cập + tooltip, không chữ dưới thumbnail. Xoá / Khôi phục ảnh bằng nút góc thumbnail (hiện khi rê chuột / focus)
- * hoặc menu chuột phải (Shift+F10 / phím Menu) khi còn sửa được bộ ảnh (trước khi cắt trang). Điện thoại không có nút góc
- * (vùng chạm 44px của nó sẽ đè lên thumbnail 44px — chạm xem ảnh thành xoá ảnh): ảnh đang mở có nút ⋯ cạnh thumbnail mở
+ * hoặc menu chuột phải (Shift+F10 / phím Menu) khi còn sửa được bộ ảnh (trước khi cắt trang). Máy cảm ứng không có nút góc
+ * (vùng chạm 44px của nó sẽ đè lên thumbnail — chạm xem ảnh thành xoá ảnh): ảnh đang mở có nút ⋯ ngoài thumbnail mở
  * cùng menu, như dải trang. ⋯ hiện ở chỗ ảnh nhỏ vừa chạm nên bỏ qua lần bấm ngay sau khi nó hiện / dời chỗ
- * (`tap-guard.ts`), và menu mở phía trên dải, không che ⋯ hay ảnh nhỏ nào (thiếu chỗ thì menu thấp lại và cuộn bên
- * trong). Ảnh bỏ qua mờ đi, lúc cắt trang không ghép chúng. Ảnh đã cắt mép (cắt ở panel Cắt mép của rail trái) có cờ ✂ ở góc thumbnail. Cũng khi còn sửa được: kéo-thả thumbnail (vạch báo chỗ thả), menu "Đưa lên đầu / Lên 1 /
+ * (`tap-guard.ts`), và menu mở phía trên dải (bố cục tablet và máy tính: bên trái cột), không che ⋯ hay ảnh nhỏ nào (thiếu chỗ thì
+ * menu thấp lại và cuộn bên trong). Ảnh bỏ qua mờ đi, lúc cắt trang không ghép chúng. Ảnh đã cắt mép (cắt ở panel Cắt mép của rail trái) có cờ ✂ ở góc thumbnail. Cũng khi còn sửa được: kéo-thả thumbnail (vạch báo chỗ thả), menu "Đưa lên đầu / Lên 1 /
  * Xuống 1 / Đưa xuống cuối" hoặc Alt+↑/↓ trên thumbnail đang focus để đổi thứ tự ghép. Đang cắt trang → đầu cột hiện
  * bước + đếm ("Đang tải ảnh 3/10"), ảnh được ghép có viền "đang xử lý" và cờ Đã tải / Đang tải / Chờ / Đang xử lý.
  */
 import { memo, useEffect, useRef, useState } from "react";
 import { useT } from "../../i18n/t.ts";
-import { usePhone } from "../editor/use-media.ts";
+import { useTouch } from "../editor/use-media.ts";
 import { ContextMenu, isMenuKey, type MenuAt, type MenuItem, menuAtElement } from "./context-menu.tsx";
 import {
   type IngestView,
@@ -49,8 +49,8 @@ export const SourceRail = memo(function SourceRail(props: {
   onMove(id: string, to: number): void;
 }) {
   const { t, tp } = useT();
-  const phone = usePhone();
-  const guard = useTapGuard(phone);
+  const touch = useTouch();
+  const guard = useTapGuard(touch);
   const { total, skipped } = sourceCounts(props.items);
   const ingest = props.ingest;
   // Vị trí trong các ảnh không bỏ qua = thứ tự worker tải khi cắt trang.
@@ -212,7 +212,7 @@ export const SourceRail = memo(function SourceRail(props: {
                   {it.n}
                 </span>
               </button>
-              {props.editable && !phone && (
+              {props.editable && !touch && (
                 <button
                   type="button"
                   className="cw-thumb-act"
@@ -224,7 +224,7 @@ export const SourceRail = memo(function SourceRail(props: {
                   {it.skip ? <UndoIcon size={14} /> : <TrashIcon size={14} />}
                 </button>
               )}
-              {props.editable && phone && on && (
+              {props.editable && touch && on && (
                 <button
                   ref={guard.ref}
                   type="button"
@@ -253,7 +253,7 @@ export const SourceRail = memo(function SourceRail(props: {
         <ContextMenu
           at={menu.at}
           anchor={menu.anchor}
-          keepClear={phone ? menu.anchor.closest<HTMLElement>(".cw-thumbs") : null}
+          keepClear={touch ? menu.anchor.closest<HTMLElement>(".cw-thumbs") : null}
           label={t("chapter.sourceRail.image", { n: menu.item.n })}
           items={[
             ...moveItems(menu.item.id),

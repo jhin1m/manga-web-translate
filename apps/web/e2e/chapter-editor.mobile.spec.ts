@@ -10,14 +10,30 @@
  * bên phải ảnh đang mở (⋯ vừa hiện đúng chỗ đó): lần bấm ⋯ quá sớm bị bỏ qua, menu ⋯ mở phía trên dải nên không che ⋯
  * hay ảnh nhỏ nào — không đổi thứ tự, không xoá / ẩn gì. Điện thoại xoay ngang thấp (667×320, 640×300): phía trên dải
  * không đủ chỗ cho cả menu ⋯ nên menu thấp lại và cuộn bên trong, vẫn không đè dải; chạm ⋯ lần nữa chỉ đóng menu. Quét
- * chiều cao 270–392 ở bề ngang 667: menu cuộn được thì mục cuối còn thấy luôn bị cắt khoảng một nửa.
+ * chiều cao 270–392 ở bề ngang 667: menu cuộn được thì mục cuối còn thấy luôn bị cắt khoảng một nửa. Điện thoại lớn xoay
+ * ngang dùng bố cục tablet (932×430, 844×390) và máy cảm ứng ở bố cục máy tính (1366×1024): menu nằm bên trái cột trang,
+ * ⋯ và mục menu ≥ 44px, cột ảnh gốc cũng dùng ⋯ thay nút xoá ở góc; dùng chuột giữ cỡ cũ.
  * Đặt `E2E_SHOTS=<thư mục>` để lưu ảnh chụp màn hình các bước chính.
  */
 import { join } from "node:path";
-import { type CDPSession, expect, type Locator, type Page, test } from "@playwright/test";
-import { fileUrl, WEB_URL } from "./env.ts";
-import { PNG_1PX, runFakeWorker } from "./fake-worker.ts";
-import { apiReadyChapter, blockPanel, docPanel, login, pageThumbs, railButton, state, toolBar } from "./helpers.ts";
+import { type CDPSession, expect, type Page, test } from "@playwright/test";
+import { WEB_URL } from "./env.ts";
+import { runFakeWorker } from "./fake-worker.ts";
+import {
+  apiReadyChapter,
+  blockPanel,
+  centerOf,
+  columnMenuClear,
+  docPanel,
+  draftChapter,
+  login,
+  pageThumbs,
+  railButton,
+  sizes,
+  state,
+  toolBar,
+  trackWrites,
+} from "./helpers.ts";
 
 const headers = { origin: WEB_URL };
 type Box = { id: string; x: number; y: number; w: number; h: number; text: string };
@@ -68,7 +84,8 @@ const smallTargets = (page: Page) =>
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === "hidden") continue;
       const field = el.matches("input, select, textarea");
-      if (r.height < 44 || (!field && r.width < 44)) {
+      // Dung sai 0,5px: tấm trượt đang chạy animation `translateY` thì hộp đo được là 43.99997 dù bố cục đúng 44px.
+      if (r.height < 43.5 || (!field && r.width < 43.5)) {
         const name = (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40);
         small.push(`${el.tagName.toLowerCase()} "${name}" ${Math.round(r.width)}×${Math.round(r.height)}`);
       }
@@ -138,26 +155,6 @@ const menuClear = (page: Page) =>
     }
     return bad;
   });
-
-/** Tâm phần tử trên màn. */
-const centerOf = async (el: Locator): Promise<Pt> => {
-  const r = await el.boundingBox();
-  if (!r) throw new Error("no box");
-  return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-};
-
-/**
- * Mọi request khác GET mà trang gửi đi kể từ lúc gọi, trừ khoá sửa chương (`/lock`: giữ chỗ / gia hạn định kỳ, không
- * đổi dữ liệu chương).
- */
-const trackWrites = (page: Page) => {
-  const writes: string[] = [];
-  page.on("request", (r) => {
-    const path = new URL(r.url()).pathname;
-    if (r.method() !== "GET" && !path.endsWith("/lock")) writes.push(`${r.method()} ${path} ${r.postData() ?? ""}`);
-  });
-  return writes;
-};
 
 /**
  * Menu đang mở thấp hơn nội dung của nó (cuộn bên trong): cuộn bằng ngón tới cuối thì menu vẫn mở, vẫn nằm hẳn trên dải,
@@ -230,35 +227,6 @@ const sourceFiles = async (page: Page, chapterId: string) =>
   ).source_files
     .sort((a, b) => a.ord - b.ord)
     .map((f) => `${f.id}:${f.skip}`);
-
-/** Chương nháp `count` ảnh (tạo + upload qua API, chưa commit) — màn chương sẽ có nút "Dịch chương". */
-async function draftChapter(page: Page, number: string, count = 1) {
-  const created = await page.request.post("/api/chapters", {
-    headers,
-    data: {
-      series_id: state.seriesId,
-      number,
-      files: Array.from({ length: count }, (_, i) => ({
-        name: `${i + 1}.png`,
-        content_type: "image/png",
-        bytes: PNG_1PX.length,
-      })),
-    },
-  });
-  expect(created.status()).toBe(201);
-  const { chapter, files } = (await created.json()) as {
-    chapter: { id: string };
-    files: { url: string; fields: Record<string, string> }[];
-  };
-  expect(files).toHaveLength(count);
-  for (const f of files) {
-    const form = new FormData();
-    for (const [k, v] of Object.entries(f.fields)) form.append(k, v);
-    form.append("file", new Blob([new Uint8Array(PNG_1PX)], { type: "image/png" }));
-    expect((await fetch(fileUrl(f.url), { method: "POST", body: form })).status).toBe(204);
-  }
-  return chapter.id;
-}
 
 /** Chạm bằng CDP: Playwright chỉ có `tap`, không có kéo / chụm nhiều ngón. */
 function touch(cdp: CDPSession) {
@@ -519,7 +487,7 @@ test("phone: translate, select, edit, move and resize a block by touch, use ever
   );
   expect(tableRows.length).toBeGreaterThan(1);
   for (const [i, row] of tableRows.entries()) {
-    expect(row.ta?.h).toBeGreaterThanOrEqual(44);
+    expect(row.ta?.h).toBeGreaterThanOrEqual(43.5);
     expect(row.ta?.top).toBeGreaterThanOrEqual(row.top);
     expect(row.ta?.bottom).toBeLessThanOrEqual(row.bottom);
     const next = tableRows[i + 1];
@@ -561,85 +529,103 @@ test("phone: translate, select, edit, move and resize a block by touch, use ever
   expect(pageErrors).toEqual([]);
 });
 
-test("phone: tapping the middle of a source thumbnail opens that image and never deletes one; ⋯ deletes and restores it", async ({
-  page,
-}) => {
-  const pageErrors: string[] = [];
-  page.on("pageerror", (e) => pageErrors.push(e.message));
-  /** Mọi request đổi ảnh gốc (xoá / khôi phục / cắt mép / đổi thứ tự) gửi lên server. */
-  const writes: string[] = [];
-  page.on("request", (r) => {
-    if (r.method() !== "GET" && /\/source-files\//.test(r.url())) writes.push(`${r.method()} ${r.postData() ?? ""}`);
-  });
-  await login(page);
-  const chapterId = await draftChapter(page, "8211", 3);
-  const skips = async () =>
-    (
-      (await (await page.request.get(`/api/chapters/${chapterId}`)).json()) as {
-        source_files: { ord: number; skip: string | null }[];
-      }
-    ).source_files
-      .sort((a, b) => a.ord - b.ord)
-      .map((f) => f.skip);
-  await page.goto(`/s/${state.seriesId}/c/${chapterId}`);
-  await expect(page.getByRole("button", { name: "Dịch chương", exact: true })).toBeEnabled({ timeout: 30_000 });
-  const sources = page.getByRole("complementary", { name: "Danh sách ảnh gốc" });
-  const thumbs = sources.locator(".cw-thumb");
-  await expect(thumbs).toHaveCount(3);
-  expect(await skips()).toEqual([null, null, null]);
-  await expectPhoneFits(page);
-  await shot(page, "phone-10-sources");
-
-  // Chạm vào tâm từng ảnh nhỏ (cả ảnh đang mở, cả khi ⋯ đứng trước / sau nó) → mở đúng ảnh đó, không xoá ảnh nào;
-  // ⋯ chỉ ở ảnh đang mở và không đè lên ảnh nhỏ nào. Kiểm mềm để lượt hỏng vẫn chạy hết và báo đủ các request đã gửi.
-  for (const n of [1, 2, 3, 2, 1, 3]) {
-    const thumb = thumbs.nth(n - 1);
-    const r = await thumb.boundingBox();
-    if (!r) throw new Error(`no thumbnail ${n}`);
-    await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
-    await expect.soft(thumb, `chạm tâm ảnh ${n}`).toHaveAttribute("aria-current", "page");
-    await expect.soft(page.getByRole("img", { name: `Ảnh gốc ${n}`, exact: true })).toBeVisible();
-    await expect.soft(page.getByRole("menu")).toHaveCount(0);
-    expect.soft(await thumbHits(page), `sau khi chạm ảnh ${n}`).toEqual({
-      bad: [],
-      thumbs: 3,
-      acts: [`Thao tác ảnh ${n}`],
+// Cùng một cách ở mọi bố cục có cảm ứng: dải ngang của điện thoại, cột dọc của tablet và của máy tính.
+for (const { name, number, viewport } of [
+  { name: "phone", number: "8211", viewport: { width: 390, height: 844 } },
+  { name: "touch 932×430", number: "8214", viewport: { width: 932, height: 430 } },
+  { name: "touch 1366×1024", number: "8215", viewport: { width: 1366, height: 1024 } },
+]) {
+  test(`${name}: tapping a source thumbnail (middle or corner) opens that image and never deletes one; ⋯ deletes and restores it`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    const fits = () => (name === "phone" ? expectPhoneFits(page) : expectFits(page));
+    const pageErrors: string[] = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    /** Mọi request đổi ảnh gốc (xoá / khôi phục / cắt mép / đổi thứ tự) gửi lên server. */
+    const writes: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() !== "GET" && /\/source-files\//.test(r.url())) writes.push(`${r.method()} ${r.postData() ?? ""}`);
     });
-  }
-  expect(writes).toEqual([]);
-  expect(await skips()).toEqual([null, null, null]);
-  await expect(sources).not.toContainText("đã bỏ");
-  // Điện thoại: không có nút Xoá / Khôi phục ở góc từng ảnh.
-  await expect(sources.getByRole("button", { name: /^(Xoá|Khôi phục) ảnh/ })).toHaveCount(0);
+    await login(page);
+    const chapterId = await draftChapter(page, number, 3);
+    const skips = async () =>
+      (
+        (await (await page.request.get(`/api/chapters/${chapterId}`)).json()) as {
+          source_files: { ord: number; skip: string | null }[];
+        }
+      ).source_files
+        .sort((a, b) => a.ord - b.ord)
+        .map((f) => f.skip);
+    await page.goto(`/s/${state.seriesId}/c/${chapterId}`);
+    await expect(page.getByRole("button", { name: "Dịch chương", exact: true })).toBeEnabled({ timeout: 30_000 });
+    const sources = page.getByRole("complementary", { name: "Danh sách ảnh gốc" });
+    const thumbs = sources.locator(".cw-thumb");
+    await expect(thumbs).toHaveCount(3);
+    expect(await skips()).toEqual([null, null, null]);
+    await fits();
+    await shot(page, `${name.replace(/ /g, "-")}-10-sources`);
 
-  // ⋯ của ảnh đang mở → menu ảnh sẵn có: Xoá ảnh 3 (lưu bỏ qua lên server), ảnh vẫn mở; ⋯ lần nữa → Khôi phục ảnh 3.
-  const more = sources.getByRole("button", { name: "Thao tác ảnh 3", exact: true });
-  await settle(page);
-  await more.tap();
-  const menu = page.getByRole("menu", { name: "Ảnh 3", exact: true });
-  await expect(menu.getByRole("menuitem", { name: "Xoá ảnh 3", exact: true })).toBeVisible();
-  await expect(more).toHaveAttribute("aria-expanded", "true");
-  await expectPhoneFits(page);
-  await shot(page, "phone-11-source-menu");
-  await menu.getByRole("menuitem", { name: "Xoá ảnh 3", exact: true }).tap();
-  await expect(menu).toHaveCount(0);
-  await expect(thumbs.nth(2)).toHaveAccessibleName("Ảnh 3 · Đã xoá");
-  await expect(sources).toContainText("đã bỏ 1");
-  await expect.poll(skips).toEqual([null, null, "user"]);
-  await expect(thumbs.nth(2)).toHaveAttribute("aria-current", "page");
-  expect(await thumbHits(page)).toEqual({ bad: [], thumbs: 3, acts: ["Thao tác ảnh 3"] });
-  // Đầu dải dài ra ("đã bỏ 1") đẩy cả dải sang phải: ⋯ vừa dời chỗ.
-  await settle(page);
-  await more.tap();
-  await menu.getByRole("menuitem", { name: "Khôi phục ảnh 3", exact: true }).tap();
-  await expect(thumbs.nth(2)).toHaveAccessibleName("Ảnh 3");
-  await expect(sources).not.toContainText("đã bỏ");
-  await expect.poll(skips).toEqual([null, null, null]);
-  expect(await thumbHits(page)).toEqual({ bad: [], thumbs: 3, acts: ["Thao tác ảnh 3"] });
-  await expectPhoneFits(page);
+    // Chạm vào tâm rồi góc trên phải (chỗ nút xoá của màn dùng chuột) từng ảnh nhỏ (cả ảnh đang mở, cả khi ⋯ đứng trước / sau nó) → mở đúng ảnh đó, không xoá ảnh nào;
+    // ⋯ chỉ ở ảnh đang mở và không đè lên ảnh nhỏ nào. Kiểm mềm để lượt hỏng vẫn chạy hết và báo đủ các request đã gửi.
+    for (const n of [1, 2, 3, 2, 1, 3]) {
+      const thumb = thumbs.nth(n - 1);
+      const r = await thumb.boundingBox();
+      if (!r) throw new Error(`no thumbnail ${n}`);
+      await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+      await expect.soft(thumb, `chạm tâm ảnh ${n}`).toHaveAttribute("aria-current", "page");
+      // Đo lại: mở ảnh thì các ảnh nhỏ phía sau dời chỗ.
+      const now = (await thumb.boundingBox()) ?? r;
+      await page.touchscreen.tap(now.x + now.width - 10, now.y + 14);
+      await expect.soft(thumb, `chạm góc ảnh ${n}`).toHaveAttribute("aria-current", "page");
+      await expect.soft(page.getByRole("img", { name: `Ảnh gốc ${n}`, exact: true })).toBeVisible();
+      await expect.soft(page.getByRole("menu")).toHaveCount(0);
+      expect.soft(await thumbHits(page), `sau khi chạm ảnh ${n}`).toEqual({
+        bad: [],
+        thumbs: 3,
+        acts: [`Thao tác ảnh ${n}`],
+      });
+    }
+    expect(writes).toEqual([]);
+    expect(await skips()).toEqual([null, null, null]);
+    await expect(sources).not.toContainText("đã bỏ");
+    // Máy cảm ứng: không có nút Xoá / Khôi phục ở góc từng ảnh.
+    await expect(sources.getByRole("button", { name: /^(Xoá|Khôi phục) ảnh/ })).toHaveCount(0);
 
-  expect(pageErrors).toEqual([]);
-});
+    // ⋯ của ảnh đang mở → menu ảnh sẵn có: Xoá ảnh 3 (lưu bỏ qua lên server), ảnh vẫn mở; ⋯ lần nữa → Khôi phục ảnh 3.
+    const more = sources.getByRole("button", { name: "Thao tác ảnh 3", exact: true });
+    await settle(page);
+    await more.tap();
+    const menu = page.getByRole("menu", { name: "Ảnh 3", exact: true });
+    await expect(menu.getByRole("menuitem", { name: "Xoá ảnh 3", exact: true })).toBeVisible();
+    await expect(more).toHaveAttribute("aria-expanded", "true");
+    if (name !== "phone") expect(await columnMenuClear(page)).toEqual([]);
+    for (const s of await sizes(page, ".cw-ctx-menu > button, .cw-thumb-act")) {
+      expect(s.h).toBeGreaterThanOrEqual(44);
+      expect(s.w).toBeGreaterThanOrEqual(44);
+    }
+    await fits();
+    await shot(page, `${name.replace(/ /g, "-")}-11-source-menu`);
+    await menu.getByRole("menuitem", { name: "Xoá ảnh 3", exact: true }).tap();
+    await expect(menu).toHaveCount(0);
+    await expect(thumbs.nth(2)).toHaveAccessibleName("Ảnh 3 · Đã xoá");
+    await expect(sources).toContainText("đã bỏ 1");
+    await expect.poll(skips).toEqual([null, null, "user"]);
+    await expect(thumbs.nth(2)).toHaveAttribute("aria-current", "page");
+    expect(await thumbHits(page)).toEqual({ bad: [], thumbs: 3, acts: ["Thao tác ảnh 3"] });
+    // Đầu dải dài ra ("đã bỏ 1") đẩy cả dải sang phải: ⋯ vừa dời chỗ.
+    await settle(page);
+    await more.tap();
+    await menu.getByRole("menuitem", { name: "Khôi phục ảnh 3", exact: true }).tap();
+    await expect(thumbs.nth(2)).toHaveAccessibleName("Ảnh 3");
+    await expect(sources).not.toContainText("đã bỏ");
+    await expect.poll(skips).toEqual([null, null, null]);
+    expect(await thumbHits(page)).toEqual({ bad: [], thumbs: 3, acts: ["Thao tác ảnh 3"] });
+    await fits();
+
+    expect(pageErrors).toEqual([]);
+  });
+}
 
 test("phone: tapping the old spot of a source thumbnail right of the open one 2–3 times in a row never reorders or deletes an image; the ⋯ menu opens above the strip", async ({
   page,
@@ -1344,3 +1330,151 @@ for (const vp of [
     });
   });
 }
+
+// Điện thoại lớn xoay ngang rộng ≥ 768px dùng bố cục tablet (cột trang dọc bên phải) nhưng vẫn bấm bằng ngón tay; tablet
+// lớn xoay ngang dùng bố cục máy tính. Đủ trang để trang cuối nằm sát đáy màn.
+for (const [i, vp] of [
+  { width: 932, height: 430, pages: 5 },
+  { width: 844, height: 390, pages: 5 },
+  { width: 1366, height: 1024, pages: 14 },
+].entries()) {
+  const { pages, ...viewport } = vp;
+  const size = `${vp.width}×${vp.height}`;
+
+  test(`touch wide layout ${size}: the last page's ⋯ menu never covers ⋯; tapping ⋯ again only closes it and never writes`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await page.setViewportSize(viewport);
+    await login(page);
+    const chapterId = await apiReadyChapter(page, `825${i + 1}`, { pagesPerSource: pages });
+    await page.goto(`/s/${state.seriesId}/c/${chapterId}`);
+    await expect(page.locator(".ed-canvas canvas").first()).toBeVisible();
+    const strip = pageThumbs(page);
+    const thumbs = strip.locator(".cw-thumb");
+    const menu = page.getByRole("menu");
+    await expect(thumbs).toHaveCount(pages);
+    await thumbs.nth(pages - 1).tap();
+    await expect(thumbs.nth(pages - 1)).toHaveAttribute("aria-current", "page");
+    const more = strip.getByRole("button", { name: `Thao tác trang ${pages}`, exact: true });
+    await more.scrollIntoViewIfNeeded();
+    await settle(page);
+    const writes = trackWrites(page);
+    const at = await centerOf(more);
+
+    await page.touchscreen.tap(at.x, at.y);
+    await expect(page.getByRole("menu", { name: `Trang ${pages}` })).toHaveCount(1);
+    await shot(page, `touch-${vp.width}x${vp.height}-page-menu`);
+    expect.soft(await columnMenuClear(page)).toEqual([]);
+    expect.soft(await hitAt(page, at)).toBe(`Thao tác trang ${pages}`);
+    for (const s of await sizes(page, ".cw-ctx-menu > button")) expect.soft(s.h).toBeGreaterThanOrEqual(44);
+    for (const s of await sizes(page, ".cw-thumb-act, .cw-more")) {
+      expect.soft(s.h).toBeGreaterThanOrEqual(44);
+      expect.soft(s.w).toBeGreaterThanOrEqual(44);
+    }
+    await page.touchscreen.tap(at.x, at.y);
+    await expect.soft(menu).toHaveCount(0);
+    await page.waitForTimeout(300);
+    expect(writes).toEqual([]);
+
+    // ⋯ to 44px không phủ ảnh nhỏ nào, thanh trên không tràn.
+    expect(await thumbHits(page)).toEqual({ bad: [], thumbs: pages, acts: [`Thao tác trang ${pages}`] });
+    await expectFits(page);
+
+    // Chạm nhanh nhiều lần vào một ảnh nhỏ phía trên / phía dưới trang đang mở: ⋯ vừa hiện dưới ngón tay. Máy chậm thì lần
+    // chạm sau có thể đã quá khoảng chặn 400ms và mở menu — được, miễn là không ghi gì và menu không đè ⋯ hay cột.
+    for (const [from, n] of [
+      [pages, pages - 1],
+      [1, 2],
+    ] as const) {
+      await thumbs.nth(from - 1).tap();
+      await expect(thumbs.nth(from - 1)).toHaveAttribute("aria-current", "page");
+      await thumbs.nth(n - 1).scrollIntoViewIfNeeded();
+      const spot = await centerOf(thumbs.nth(n - 1));
+      for (let k = 0; k < 3; k++) {
+        await page.touchscreen.tap(spot.x, spot.y);
+        await page.waitForTimeout(80);
+      }
+      await page.waitForTimeout(100);
+      if (await menu.count()) {
+        expect(await columnMenuClear(page), `chạm nhanh trang ${n}`).toEqual([]);
+        await page.keyboard.press("Escape");
+        await expect(menu).toHaveCount(0);
+      }
+      expect(writes, `chạm nhanh trang ${n}`).toEqual([]);
+    }
+    // Nhấn giữ ảnh nhỏ cuối cột (menu ngữ cảnh tại chỗ ngón tay): menu cũng nằm ngoài cột.
+    // Cuộn xong rồi mới mở menu: sự kiện `scroll` tới ở khung hình sau, mà cuộn ngoài menu thì menu tự đóng.
+    await thumbs.nth(pages - 1).scrollIntoViewIfNeeded();
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await thumbs.nth(pages - 1).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const p = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+      el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, ...p }));
+    });
+    await expect(page.getByRole("menu", { name: `Trang ${pages}` })).toHaveCount(1);
+    expect(await columnMenuClear(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    // Bề ngang hẹp nhất của bố cục tablet: thanh trên có ⋯ 44px vẫn đủ chỗ.
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await expectFits(page);
+    expect(writes).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+}
+
+test.describe("mouse at the tablet width", () => {
+  test.use({ viewport: { width: 932, height: 430 }, isMobile: false, hasTouch: false });
+  test("mouse at 932×430: the page ⋯ and its menu keep their compact size and open right below ⋯ when there is room", async ({
+    page,
+  }) => {
+    await login(page);
+    const chapterId = await apiReadyChapter(page, "8259", { pagesPerSource: 5 });
+    await page.goto(`/s/${state.seriesId}/c/${chapterId}`);
+    await expect(page.locator(".ed-canvas canvas").first()).toBeVisible();
+    const more = pageThumbs(page).getByRole("button", { name: "Thao tác trang 1", exact: true });
+    await more.click();
+    await expect(page.getByRole("menu", { name: "Trang 1" })).toHaveCount(1);
+    expect(await sizes(page, ".cw-thumb-act")).toEqual([{ w: 24, h: 24 }]);
+    for (const s of await sizes(page, ".cw-ctx-menu > button")) expect(s.h).toBe(32);
+    const btn = await more.boundingBox();
+    const box = await page.getByRole("menu").boundingBox();
+    if (!btn || !box) throw new Error("no box");
+    expect(box.y).toBeCloseTo(btn.y + btn.height + 4, 0);
+    expect(box.x + box.width).toBeCloseTo(932 - 8, 0);
+  });
+
+  test("mouse at 932×430: the last page's ⋯ menu moves beside the column instead of covering ⋯ or its thumbnail; clicking ⋯ again only closes it", async ({
+    page,
+  }) => {
+    await login(page);
+    const chapterId = await apiReadyChapter(page, "8258", { pagesPerSource: 5 });
+    await page.goto(`/s/${state.seriesId}/c/${chapterId}`);
+    await expect(page.locator(".ed-canvas canvas").first()).toBeVisible();
+    await pageThumbs(page).locator(".cw-thumb").nth(4).click();
+    const more = pageThumbs(page).getByRole("button", { name: "Thao tác trang 5", exact: true });
+    await more.scrollIntoViewIfNeeded();
+    await settle(page);
+    const writes = trackWrites(page);
+    const at = await centerOf(more);
+    await page.mouse.click(at.x, at.y);
+    await expect(page.getByRole("menu", { name: "Trang 5" })).toHaveCount(1);
+    await shot(page, "mouse-932x430-page-menu");
+    expect.soft(await hitAt(page, at)).toBe("Thao tác trang 5");
+    const btn = await more.boundingBox();
+    const box = await page.getByRole("menu").boundingBox();
+    const thumb = await pageThumbs(page).locator(".cw-thumb").nth(4).boundingBox();
+    if (!btn || !box || !thumb) throw new Error("no box");
+    expect.soft(box.x + box.width, "menu không che ⋯").toBeLessThanOrEqual(btn.x);
+    expect.soft(box.x + box.width, "menu không che thumbnail của trang").toBeLessThanOrEqual(thumb.x);
+    expect(await sizes(page, ".cw-thumb-act")).toEqual([{ w: 24, h: 24 }]);
+    for (const s of await sizes(page, ".cw-ctx-menu > button")) expect(s.h).toBe(32);
+    await page.mouse.click(at.x, at.y);
+    await expect.soft(page.getByRole("menu")).toHaveCount(0);
+    await page.waitForTimeout(300);
+    expect(writes).toEqual([]);
+  });
+});
