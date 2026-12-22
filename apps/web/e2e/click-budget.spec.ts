@@ -5,7 +5,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { WEB_URL } from "./env.ts";
 import { PNG_1PX } from "./fake-worker.ts";
-import { apiReadyChapter, login } from "./helpers.ts";
+import { apiReadyChapter, expectIngesting, login } from "./helpers.ts";
 
 const NUMBER = "8001";
 
@@ -70,11 +70,13 @@ test("drop 5 images on home → chapter screen; one click on Dịch chương sta
   await expect(chip).toHaveText("Nháp");
   expect(clicks.n).toBe(0);
   await translate.click();
-  await expect(chip).toHaveText("Đang cắt trang", { timeout: 30_000 });
+  // Không có worker nào chạy trong test: chương đã vào hàng đợi, chip nói đang chờ lượt.
+  await expect(chip).toHaveText("Đang chờ lượt", { timeout: 30_000 });
   expect(clicks.n).toBe(1);
+  const chapterId = page.url().split("/").pop() ?? "";
+  await expectIngesting(page, chapterId);
 
   // Dọn: không để job ingest treo cho spec sau (worker giả claim mọi job).
-  const chapterId = page.url().split("/").pop() ?? "";
   const r = await page.request.post(`/api/chapters/${chapterId}/cancel`, {
     headers: { origin: WEB_URL },
   });
