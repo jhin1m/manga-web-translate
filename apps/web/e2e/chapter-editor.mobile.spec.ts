@@ -84,7 +84,8 @@ const smallTargets = (page: Page) =>
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === "hidden") continue;
       const field = el.matches("input, select, textarea");
-      if (r.height < 44 || (!field && r.width < 44)) {
+      // Dung sai 0,5px: tấm trượt đang chạy animation `translateY` thì hộp đo được là 43.99997 dù bố cục đúng 44px.
+      if (r.height < 43.5 || (!field && r.width < 43.5)) {
         const name = (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40);
         small.push(`${el.tagName.toLowerCase()} "${name}" ${Math.round(r.width)}×${Math.round(r.height)}`);
       }
@@ -486,7 +487,7 @@ test("phone: translate, select, edit, move and resize a block by touch, use ever
   );
   expect(tableRows.length).toBeGreaterThan(1);
   for (const [i, row] of tableRows.entries()) {
-    expect(row.ta?.h).toBeGreaterThanOrEqual(44);
+    expect(row.ta?.h).toBeGreaterThanOrEqual(43.5);
     expect(row.ta?.top).toBeGreaterThanOrEqual(row.top);
     expect(row.ta?.bottom).toBeLessThanOrEqual(row.bottom);
     const next = tableRows[i + 1];
