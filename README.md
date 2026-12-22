@@ -99,6 +99,8 @@ cd worker && uv run pytest
 ```
 
 Want to report a bug or send a pull request? Start with [CONTRIBUTING.md](./CONTRIBUTING.md).
+Contributions are licensed under `AGPL-3.0-only`, plus an
+[additional license to the maintainer](./CONTRIBUTING.md#license) that also covers closed-source versions.
 
 Conventions (schema, down migrations, per-user data isolation in tests):
 [development-setup.md](./docs/development-setup.md). Adding UI strings or a new interface language:

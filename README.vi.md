@@ -89,7 +89,8 @@ pnpm typecheck && pnpm lint && pnpm test     # cần pnpm infra:up
 cd worker && uv run pytest
 ```
 
-Báo lỗi hoặc gửi pull request: xem [CONTRIBUTING.md](./CONTRIBUTING.md) (tiếng Anh).
+Báo lỗi hoặc gửi pull request: xem [CONTRIBUTING.md](./CONTRIBUTING.md) (tiếng Anh). Code đóng góp theo
+`AGPL-3.0-only`, kèm [quyền cấp thêm cho chủ dự án](./CONTRIBUTING.md#license), kể cả dùng trong bản mã nguồn đóng.
 
 Quy ước (schema, migration down, test cô lập dữ liệu theo user): [development-setup.md](./docs/development-setup.md).
 

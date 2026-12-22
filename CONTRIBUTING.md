@@ -77,7 +77,8 @@ pnpm --filter @mtl/web e2e <spec-name>
 
 ## Conventions
 
-- **One topic per pull request**, branched from `main`. Say what changed, why, and what you tested.
+- **One topic per pull request**, branched from `main`. Say what changed, why, and what you tested, and
+  tick the box that accepts the [contribution terms](#license).
 - **Commit messages** follow [Conventional Commits](https://www.conventionalcommits.org/), e.g.
   `fix(web): keep the page menu open while scrolling`.
 - **Tests come with behavior changes.** A bug fix needs a test that fails without the fix. Don't loosen a test to make it
@@ -92,9 +93,21 @@ pnpm --filter @mtl/web e2e <spec-name>
 
 ## License
 
-This project is licensed under the [GNU AGPL-3.0](./LICENSE) (`AGPL-3.0-only`). By contributing, you agree that your
-contribution is licensed under the same terms. There is no contributor license agreement (CLA) to sign, and you keep the
-copyright to your work.
+This project is licensed under the [GNU AGPL-3.0](./LICENSE) (`AGPL-3.0-only`). By contributing, you agree to the
+following terms:
 
-Only submit code you wrote or are allowed to license this way. If you adapt code from another project, name the source and
-its license at the top of the file.
+1. **You license your contribution to everyone under `AGPL-3.0-only`**, like the rest of the project.
+2. **You also give the project maintainer ([jhin1m](https://github.com/jhin1m)) an additional license**: a perpetual,
+   worldwide, non-exclusive, royalty-free, irrevocable right to use, modify, relicense and distribute your contribution
+   under other terms, including as part of a closed-source version.
+3. **You keep the copyright to your work.** You can still use it anywhere else, under any terms you like.
+4. **You confirm that you have the right to grant both licenses**, because you wrote the code yourself or have permission
+   to license it this way. If your employer owns the code you write, get their permission first.
+
+The additional license exists because the maintainer may also run a hosted service based on this project.
+
+There is nothing to sign: you accept these terms by ticking the box in the pull request template. A pull request can't be
+merged until the box is ticked.
+
+If you adapt code from another project, its license must allow both grants above. Name the source and its license at the top
+of the file. If you are not sure that the license allows it, ask in an issue before you write the code.
