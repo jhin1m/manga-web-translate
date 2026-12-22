@@ -6,6 +6,30 @@ A web app for translating manga, manhwa and manhua. Drop in the images or a ZIP 
 cleans the original text, runs OCR, translates with an LLM and typesets the result. You then fix things by hand in the
 editor and export a ZIP or CBZ.
 
+## Screenshots
+
+![Editor in split view: the Japanese original on the left, the English translation on the right](./docs/assets/readme/editor-split-en.png)
+
+Open a translated chapter, compare it with the original and fix a mistake (here, the cat's name is Carrot):
+
+![Opening a chapter, switching between original and translation, then editing a text block](./docs/assets/readme/edit-demo.gif)
+
+| Run menu: scope, steps, model, language | Home: series as a cover grid |
+|---|---|
+| ![Run menu open in the chapter screen](./docs/assets/readme/run-menu-en.png) | ![Home screen with two series covers](./docs/assets/readme/home-en.png) |
+
+Before and after, straight from the app with no manual edits:
+
+![The same page in Japanese and in English](./docs/assets/readme/before-after-en.png)
+
+Translated with `gemini-2.5-flash`. Check every page and expect to fix some lines by hand, especially sound
+effects drawn over the artwork.
+
+<sub>Sample pages: [Pepper&Carrot episode 6](https://www.peppercarrot.com/ja/webcomic/ep06_The-Potion-Contest.html) by
+David Revoy (peppercarrot.com), Japanese translation by guruguru with a contribution by Hồ Nhựt Châu,
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The pages are cropped,
+combined and translated by this app.</sub>
+
 ## Run it on your own machine (Docker)
 
 ```bash
