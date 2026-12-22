@@ -1,5 +1,7 @@
 # Tự host bằng Docker (bản cá nhân, 1 người dùng)
 
+[English](./self-host.en.md) · **Tiếng Việt**
+
 Chạy toàn bộ app trên máy của bạn bằng **một file** `docker-compose.yml`: không cần `.env`, không tài khoản; file lưu
 thẳng ra đĩa (`./data/files`). Bản nhiều người dùng trên VPS (đăng nhập) xem [deployment-guide.md](./deployment-guide.md).
 

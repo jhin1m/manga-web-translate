@@ -32,14 +32,14 @@ interface language, and AI notes are written in it too.
 
 Updating: from 0.3.0 on, click **Update now** in the account menu (the avatar at the top right), or do it by hand
 (download `docker-compose.yml` again, then `docker compose pull && docker compose up -d`). See
-[docs/self-host.md](./docs/self-host.md#cập-nhật).
+[docs/self-host.en.md](./docs/self-host.en.md#updating).
 
 > [!WARNING]
 > **There is no login.** Use it on your own machine only; do not expose the port to your LAN or the Internet.
 
 Requirements: Docker Compose ≥ 2.17, at least 10 GB of RAM for Docker (12 GB recommended) with the default 2 workers
 (`MTL_WORKERS=1` needs ≥ 6 GB), and an amd64 or arm64 machine (Linux / macOS). Backup, restore and troubleshooting:
-[docs/self-host.md](./docs/self-host.md).
+[docs/self-host.en.md](./docs/self-host.en.md).
 
 ## Features
 
@@ -69,7 +69,7 @@ Requirements: Docker Compose ≥ 2.17, at least 10 GB of RAM for Docker (12 GB r
 | Users | 1, no login | Multiple accounts, admin, cost limits |
 | File storage | Disk (`./data/files`) | VPS disk (`FILES_DIR`) |
 | AI worker | CPU container | Local Mac or Modal GPU |
-| Guide | [self-host.md](./docs/self-host.md) | [deployment-guide.md](./docs/deployment-guide.md) |
+| Guide | [self-host.en.md](./docs/self-host.en.md) | [deployment-guide.md](./docs/deployment-guide.md) |
 
 ## Architecture
 
@@ -98,25 +98,29 @@ pnpm typecheck && pnpm lint && pnpm test     # needs pnpm infra:up
 cd worker && uv run pytest
 ```
 
+Want to report a bug or send a pull request? Start with [CONTRIBUTING.md](./CONTRIBUTING.md).
+
 Conventions (schema, down migrations, per-user data isolation in tests):
 [development-setup.md](./docs/development-setup.md). Adding UI strings or a new interface language:
 [design-guidelines.md](./docs/design-guidelines.md#i18n-chữ-giao-diện-theo-ngôn-ngữ).
 
 ## Documentation
 
-The documents below are written in Vietnamese.
+The self-hosting guide and the contributing guide are in English. The other documents are only available in Vietnamese
+for now.
 
-| Document | Contents |
-|---|---|
-| [self-host.md](./docs/self-host.md) | Self-hosting with Docker |
-| [deployment-guide.md](./docs/deployment-guide.md) | Production: VPS, Modal, backups, kill switch |
-| [development-setup.md](./docs/development-setup.md) | Dev setup, monorepo, conventions, tests |
-| [job-queue-worker.md](./docs/job-queue-worker.md) | Job queue, worker protocol, translation batch chain |
-| [editor.md](./docs/editor.md) | Chapter screen + editor |
-| [export-and-batch-edit.md](./docs/export-and-batch-edit.md) | Export, find & replace, glossary |
-| [typeset-layout-contract.md](./docs/typeset-layout-contract.md) | Konva ↔ render.py text layout contract |
-| [design-guidelines.md](./docs/design-guidelines.md) | UI principles and i18n |
-| [project-roadmap.md](./docs/project-roadmap.md) | Remaining work, known limitations |
+| Document | Language | Contents |
+|---|---|---|
+| [self-host.en.md](./docs/self-host.en.md) | English, [Vietnamese](./docs/self-host.md) | Self-hosting with Docker: updates, backups, troubleshooting |
+| [CONTRIBUTING.md](./CONTRIBUTING.md) | English | Reporting bugs, sending pull requests, security reports |
+| [deployment-guide.md](./docs/deployment-guide.md) | Vietnamese | Production: VPS, Modal, backups, kill switch |
+| [development-setup.md](./docs/development-setup.md) | Vietnamese | Dev setup, monorepo, conventions, tests |
+| [job-queue-worker.md](./docs/job-queue-worker.md) | Vietnamese | Job queue, worker protocol, translation batch chain |
+| [editor.md](./docs/editor.md) | Vietnamese | Chapter screen + editor |
+| [export-and-batch-edit.md](./docs/export-and-batch-edit.md) | Vietnamese | Export, find & replace, glossary |
+| [typeset-layout-contract.md](./docs/typeset-layout-contract.md) | Vietnamese | Konva ↔ render.py text layout contract |
+| [design-guidelines.md](./docs/design-guidelines.md) | Vietnamese | UI principles and i18n |
+| [project-roadmap.md](./docs/project-roadmap.md) | Vietnamese | Remaining work, known limitations |
 
 ## License
 

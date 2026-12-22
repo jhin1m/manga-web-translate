@@ -89,6 +89,8 @@ pnpm typecheck && pnpm lint && pnpm test     # cần pnpm infra:up
 cd worker && uv run pytest
 ```
 
+Báo lỗi hoặc gửi pull request: xem [CONTRIBUTING.md](./CONTRIBUTING.md) (tiếng Anh).
+
 Quy ước (schema, migration down, test cô lập dữ liệu theo user): [development-setup.md](./docs/development-setup.md).
 
 ## Tài liệu
@@ -96,6 +98,7 @@ Quy ước (schema, migration down, test cô lập dữ liệu theo user): [deve
 | Tài liệu | Nội dung |
 |---|---|
 | [self-host.md](./docs/self-host.md) | Tự host bằng Docker |
+| [CONTRIBUTING.md](./CONTRIBUTING.md) | Báo lỗi, gửi pull request, báo lỗ hổng bảo mật (tiếng Anh) |
 | [deployment-guide.md](./docs/deployment-guide.md) | Production: VPS, Modal, backup, kill-switch |
 | [development-setup.md](./docs/development-setup.md) | Cài đặt dev, monorepo, quy ước, test |
 | [job-queue-worker.md](./docs/job-queue-worker.md) | Hàng đợi job, giao thức worker, chuỗi lô dịch |
