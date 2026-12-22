@@ -9,19 +9,24 @@ chữ → sửa tay trong editor → xuất ZIP / CBZ.
 
 ![Editor chia đôi: bản gốc tiếng Nhật bên trái, bản dịch tiếng Việt bên phải](./docs/assets/readme/editor-split-vi.png)
 
-Mở chương đã dịch, so với bản gốc rồi sửa một câu (giao diện tiếng Anh):
+Mở chương đã dịch, so với bản gốc rồi sửa một chỗ sai (giao diện tiếng Anh; con mèo tên là Carrot):
 
 ![Mở chương, chuyển giữa bản gốc và bản dịch, rồi sửa một khối chữ](./docs/assets/readme/edit-demo.gif)
 
-Cụm Chạy: chọn phạm vi, bước, model và ngôn ngữ.
+| Cụm Chạy: phạm vi, bước, model, ngôn ngữ | Trang chủ: series dạng lưới bìa |
+|---|---|
+| ![Menu cụm Chạy đang mở ở màn chương](./docs/assets/readme/run-menu-vi.png) | ![Trang chủ với hai bìa series](./docs/assets/readme/home-vi.png) |
 
-<img src="./docs/assets/readme/run-menu-vi.png" alt="Menu cụm Chạy ở màn chương" width="660">
+Trước và sau, lấy thẳng từ app, không sửa tay:
 
-Dịch bằng `gemini-2.5-flash`. Vẫn cần sửa tay một số chỗ, nhất là từ tượng thanh vẽ đè lên tranh.
+![Cùng một trang bằng tiếng Nhật và tiếng Việt](./docs/assets/readme/before-after-vi.png)
+
+Dịch bằng `gemini-2.5-flash`. Nên soát từng trang và sửa tay một số chỗ, nhất là từ tượng thanh vẽ đè lên tranh.
 
 <sub>Trang mẫu: [Pepper&Carrot tập 6](https://www.peppercarrot.com/ja/webcomic/ep06_The-Potion-Contest.html) của David
 Revoy (peppercarrot.com), bản tiếng Nhật do guruguru dịch, Hồ Nhựt Châu đóng góp,
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Các trang đã dịch là bản được app này chỉnh sửa.</sub>
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Các trang được cắt, ghép và dịch bằng
+app này.</sub>
 
 ## Chạy trên máy mình (Docker)
 
