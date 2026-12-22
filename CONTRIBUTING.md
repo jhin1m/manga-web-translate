@@ -46,8 +46,14 @@ You need Node 24, pnpm 12 and Docker. The worker also needs Python 3.12 and [`uv
 
 ```bash
 pnpm i && cp .env.example .env
-pnpm dev:all     # Postgres + migrations + API + web on http://localhost:5180 + jobs + worker
+pnpm infra:up && pnpm db:migrate
+pnpm worker-token create --name dev --kind mac --out ~/.config/mtl/worker.token   # once; the worker needs this file
+pnpm dev:all     # macOS only: Postgres + migrations + API + web on http://localhost:5180 + jobs + worker
 ```
+
+`pnpm dev:all` currently only works on macOS. On Linux, start each process yourself (`pnpm dev`, `pnpm jobs`) by following
+[development-setup.md](./docs/development-setup.md), and the worker by following
+[job-queue-worker.md](./docs/job-queue-worker.md#chạy-local), which also covers downloading its models.
 
 The [README](./README.md#architecture) lists what each directory does. Accounts for the dev server, resetting the dev
 database, code conventions and end-to-end tests are described in
