@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: completed
 created: 2026-12-22
 ---
 
@@ -53,3 +53,21 @@ repo private.
 | E. Windows thử rc, tag chính thức, Release | điều phối + user | D |
 
 Brief từng mảng: `briefs/`. Báo cáo: `reports/`.
+
+## Kết quả (22/12/2026)
+
+Phát hành [v0.8.0](https://github.com/jhin1m/manga-web-translate/releases/tag/v0.8.0) trên `e929a27` (cùng commit
+`v0.8.0-rc.2`), `latest` trỏ 0.8.0. Issue #11 đóng.
+
+| # | Bằng chứng |
+|---|---|
+| 1 | PR #15, #7 đóng. `main` sau gộp: typecheck sạch, biome 545 file, unit web 658, e2e 161 pass / 0 fail |
+| 2 | PR #13, #9 đóng. Thêm: laptop màn cảm ứng (`any-pointer: coarse`), menu không che nút với chuột, ảnh gốc không xoá nhầm |
+| 3–6 | PR #12: `self-host.en.md`, `CONTRIBUTING.md` (điều khoản cấp thêm quyền, user chọn), mẫu PR, roadmap, ghi chú v0.8.0; mô tả, 12 topic, báo lỗ hổng riêng |
+| 7 | rc.1 và rc.2: selfhost smoke (49s) và update smoke 0.7.0 → rc (61s) xanh. rc.2 thêm PR #21 (chữ bị cắt ở cụm Chạy) |
+| 8 | PR #17: 8 ảnh + GIF, Pepper&Carrot tập 6 (CC BY 4.0), Gemini $0.043 |
+| 9 | User thử rc.2 trên Windows: OK. Ghi chú Release cập nhật từ `main` sau khi workflow tạo |
+| 10 | Review độc lập cho #12, #13 (2 vòng), #15, #17, #21. Đã gỡ worktree, nhánh, pane, image, stack smoke; dừng Postgres dev |
+
+Việc làm sau (`ai-handle`): #14 dev:all trên Linux, #16 CI typeset-parity treo, #18 chữ bịa ở tượng thanh, #19 mất câu
+không báo, #20 màu chữ sai. Chưa thử: nút Cập nhật ngay trên Windows thật, máy cảm ứng thật.
