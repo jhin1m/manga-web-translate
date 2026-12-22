@@ -2,6 +2,7 @@
  * Popover cụm Chạy: ở mọi màn (chính, Phạm vi, Bước, Model, Ngôn ngữ), chữ nằm trọn trong khung — không phần tử nào có
  * nội dung rộng hơn chính nó — với giao diện English và Tiếng Việt, ở máy tính, tablet và điện thoại. Dùng trường hợp
  * chữ dài nhất: có trang tẩy tay (thêm câu "bỏ qua N trang"), tên model dài, chương nháp (lý do tắt phạm vi).
+ * Nút mở popover: tên model dài cắt "…", icon robot và mũi tên giữ đúng cỡ.
  * Đặt `E2E_SHOTS_DIR` để chụp từng màn vào thư mục đó.
  */
 import { join } from "node:path";
@@ -65,6 +66,14 @@ const overflowing = (page: Page) =>
       .map((el) => `.${el.className} "${el.textContent?.slice(0, 60)}" ${el.scrollWidth} > ${el.clientWidth}`),
   );
 
+/** Icon trong nút mở popover: bề rộng đang vẽ và bề rộng gốc (thuộc tính `width` của svg). */
+const triggerIcons = (page: Page) =>
+  page
+    .locator(".cw-run-model svg")
+    .evaluateAll((els) =>
+      els.map((el) => ({ drawn: el.getBoundingClientRect().width, own: Number(el.getAttribute("width")) })),
+    );
+
 for (const device of DEVICES) {
   for (const lang of LANGS) {
     test.describe(`${device.name}, ${lang.locale}`, () => {
@@ -95,6 +104,18 @@ for (const device of DEVICES) {
         await page.goto(`/s/${state.seriesId}/c/${ready}`);
         await page.locator(".cw-run-model").click();
         await expect(pop.getByRole("button", { name: lang.rows.model })).toContainText(LONG_MODEL);
+        const icons = await triggerIcons(page);
+        expect(icons).toHaveLength(2);
+        for (const { drawn, own } of icons) expect.soft(drawn, "icon trên nút mở popover bị co").toBeCloseTo(own, 1);
+        // Máy tính hiện tên model trên nút: tên dài cắt "…" trong nút (tablet, điện thoại chỉ còn icon).
+        if (device.name === "desktop") {
+          const name = page.locator(".cw-run-model-name");
+          await expect(name).toHaveCSS("text-overflow", "ellipsis");
+          expect.soft(await name.evaluate((el) => el.scrollWidth > el.clientWidth), "tên model cắt").toBe(true);
+          expect
+            .soft(await page.locator(".cw-run-model").evaluate((el) => el.scrollWidth <= el.clientWidth), "nút tràn")
+            .toBe(true);
+        }
         await check("main");
         await visit(lang.rows.scope, "scope");
         await visit(lang.rows.steps, "steps");
